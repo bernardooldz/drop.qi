@@ -1,0 +1,28 @@
+@import "tailwindcss";
+@config "../tailwind.config.ts";
+
+@layer base {
+  body {
+    /* Grade de pontos discreta sobre o bege, estilo caderno pontilhado. */
+    background-image: radial-gradient(rgba(0, 0, 0, 0.13) 1.4px, transparent 1.4px);
+    background-size: 22px 22px;
+  }
+}
+
+@layer components {
+  /* Botão físico: no hover/active a sombra some e o elemento ocupa o espaço dela. */
+  .btn-brutal {
+    @apply border-4 border-ink shadow-brutal transition-[translate,box-shadow] duration-75 ease-out
+      hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-brutal-sm
+      active:translate-x-[6px] active:translate-y-[6px] active:shadow-none
+      focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-ink;
+  }
+
+  /* Variante compacta para botões pequenos (sombra de 3px). */
+  .btn-brutal-sm {
+    @apply border-[3px] border-ink shadow-brutal-sm transition-[translate,box-shadow] duration-75 ease-out
+      hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[1px_1px_0_0_rgba(0,0,0,1)]
+      active:translate-x-[3px] active:translate-y-[3px] active:shadow-none
+      focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-ink;
+  }
+}
