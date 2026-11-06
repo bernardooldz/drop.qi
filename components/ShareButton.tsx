@@ -37,7 +37,7 @@ export function ShareButton({ drop }: { drop: DailyDrop }) {
     <button
       type="button"
       onClick={share}
-      className="btn-brutal inline-flex items-center justify-center gap-2 bg-ink px-4 py-3 font-display text-sm font-bold uppercase text-cream sm:px-5 sm:text-base"
+      className="btn-brutal inline-flex items-center justify-center gap-2 whitespace-nowrap bg-ink px-4 py-3 font-display text-sm font-bold uppercase text-cream sm:px-5 sm:text-base"
     >
       {copied ? (
         <Check aria-hidden className="size-5" strokeWidth={3} />

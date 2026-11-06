@@ -14,7 +14,8 @@ export function VaultLink() {
       className="btn-brutal-sm relative inline-flex items-center gap-1.5 bg-white px-2 py-1.5 font-display text-sm font-bold uppercase sm:px-3"
     >
       <Archive aria-hidden className="size-4" strokeWidth={2.5} />
-      Cofre
+      {/* Mobile: só o ícone, para caber com sequência e calendário no cabeçalho. */}
+      <span className="hidden sm:inline">Cofre</span>
       {drops.length > 0 && (
         <span
           aria-hidden
