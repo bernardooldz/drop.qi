@@ -1,0 +1,74 @@
+import "server-only";
+import { Redis } from "@upstash/redis";
+import { addDays, toDateKey, todayParts, type DateParts } from "@/lib/dates";
+import { dailyDropSchema, buildDailyDrop } from "@/lib/drops/schema";
+import { FIXTURE_FACTS, fixtureCategoryFor, fixturesAllowed } from "@/lib/drops/fixtures";
+import type { DailyDrop } from "@/types/drop";
+
+export interface DropStore {
+  getMany(dates: DateParts[]): Promise<(DailyDrop | null)[]>;
+  // false quando já existia drop nessa data (o cron nunca sobrescreve).
+  saveIfAbsent(date: DateParts, drop: DailyDrop): Promise<boolean>;
+}
+
+export const redisKey = (date: DateParts) => `daily_drop_${toDateKey(date)}`;
+
+class UpstashDropStore implements DropStore {
+  constructor(private readonly redis: Redis) {}
+
+  async getMany(dates: DateParts[]) {
+    if (dates.length === 0) return [];
+    const values = await this.redis.mget<unknown[]>(...dates.map(redisKey));
+    return values.map((value) => {
+      const parsed = dailyDropSchema.safeParse(value);
+      return parsed.success ? parsed.data : null;
+    });
+  }
+
+  async saveIfAbsent(date: DateParts, drop: DailyDrop) {
+    const result = await this.redis.set(redisKey(date), drop, { nx: true });
+    return result === "OK";
+  }
+}
+
+// Sem chaves (dev ou DROPQI_USE_FIXTURES): memória do processo, semeada com fatos de exemplo até ontem.
+class MemoryDropStore implements DropStore {
+  private readonly drops = new Map<string, DailyDrop>();
+
+  constructor() {
+    const today = todayParts();
+    for (let offset = 1; offset <= 40; offset++) {
+      // Alguns buracos para exercitar o estado "sem drop" no calendário.
+      if (offset % 9 === 0) continue;
+      const date = addDays(today, -offset);
+      const category = fixtureCategoryFor(date.day);
+      const facts = FIXTURE_FACTS[category];
+      this.drops.set(redisKey(date), buildDailyDrop(date, category, facts[date.day % facts.length]));
+    }
+  }
+
+  async getMany(dates: DateParts[]) {
+    return dates.map((date) => this.drops.get(redisKey(date)) ?? null);
+  }
+
+  async saveIfAbsent(date: DateParts, drop: DailyDrop) {
+    const key = redisKey(date);
+    if (this.drops.has(key)) return false;
+    this.drops.set(key, drop);
+    return true;
+  }
+}
+
+// Sobrevive ao hot reload do dev server, que reavalia os módulos.
+const globalForStore = globalThis as unknown as { memoryDropStore?: MemoryDropStore };
+
+export function getDropStore(): DropStore {
+  if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
+    return new UpstashDropStore(Redis.fromEnv());
+  }
+  if (!fixturesAllowed()) {
+    throw new Error("UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN ausentes em produção.");
+  }
+  globalForStore.memoryDropStore ??= new MemoryDropStore();
+  return globalForStore.memoryDropStore;
+}
