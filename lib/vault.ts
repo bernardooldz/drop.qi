@@ -1,90 +1,41 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { CATEGORY_THEMES } from "@/lib/categories";
+import { createLocalList } from "@/lib/local-store";
 import type { DailyDrop } from "@/types/drop";
 
-// Cofre de favoritos persistido no dispositivo (sem conta de usuário, por design).
-const STORAGE_KEY = "dropqi:vault";
-const EMPTY: DailyDrop[] = [];
-
-const listeners = new Set<() => void>();
-let cachedRaw: string | null = null;
-let cachedDrops: DailyDrop[] = EMPTY;
-
-// Storage é editável pelo usuário: só aceita itens com o formato esperado.
+// Validação manual em vez de zod: evita ~25 kB de zod no bundle do navegador por 7 campos.
 function isDailyDrop(value: unknown): value is DailyDrop {
   if (typeof value !== "object" || value === null) return false;
   const drop = value as Record<string, unknown>;
   return (
     typeof drop.id === "string" &&
+    /^\d{2}-\d{2}-\d{4}$/.test(drop.id) &&
     typeof drop.categoryId === "string" &&
-    drop.categoryId in CATEGORY_THEMES &&
+    Object.hasOwn(CATEGORY_THEMES, drop.categoryId) &&
     typeof drop.categoryName === "string" &&
     typeof drop.themeColor === "string" &&
+    /^#[0-9a-fA-F]{6}$/.test(drop.themeColor) &&
     typeof drop.title === "string" &&
     typeof drop.content === "string"
   );
 }
 
-function read(): DailyDrop[] {
-  let raw: string | null = null;
-  try {
-    raw = localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return EMPTY;
-  }
-  // useSyncExternalStore exige a mesma referência enquanto o dado não muda.
-  if (raw === cachedRaw) return cachedDrops;
-  cachedRaw = raw;
-  try {
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    cachedDrops = Array.isArray(parsed) ? parsed.filter(isDailyDrop) : EMPTY;
-  } catch {
-    cachedDrops = EMPTY;
-  }
-  return cachedDrops;
-}
-
-function write(drops: DailyDrop[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(drops));
-  } catch {
-    // Storage cheio ou bloqueado (aba anônima): o favorito só não persiste.
-  }
-  listeners.forEach((notify) => notify());
-}
-
-function subscribe(notify: () => void) {
-  listeners.add(notify);
-  // Mantém abas diferentes sincronizadas.
-  const onStorage = (event: StorageEvent) => event.key === STORAGE_KEY && notify();
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(notify);
-    window.removeEventListener("storage", onStorage);
-  };
-}
+// Cofre de favoritos persistido no dispositivo (sem conta de usuário, por design).
+const vaultList = createLocalList("dropqi:vault", isDailyDrop);
 
 export function useVault() {
-  const drops = useSyncExternalStore(subscribe, read, () => EMPTY);
+  const drops = vaultList.useItems();
 
   return {
     drops,
     has: (id: string) => drops.some((drop) => drop.id === id),
     toggle: (drop: DailyDrop): boolean => {
-      const current = read();
+      const current = vaultList.read();
       const exists = current.some((saved) => saved.id === drop.id);
-      write(exists ? current.filter((saved) => saved.id !== drop.id) : [drop, ...current]);
+      vaultList.write(exists ? current.filter((saved) => saved.id !== drop.id) : [drop, ...current]);
       return !exists;
     },
-    remove: (id: string) => write(read().filter((drop) => drop.id !== id)),
+    remove: (id: string) => vaultList.write(vaultList.read().filter((drop) => drop.id !== id)),
   };
-}
-
-const noopSubscribe = () => () => {};
-
-// false no servidor e na hidratação; true depois. Evita mostrar "cofre vazio" antes de ler o storage.
-export function useHydrated() {
-  return useSyncExternalStore(noopSubscribe, () => true, () => false);
 }
