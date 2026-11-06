@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Trash2 } from "lucide-react";
 import { CATEGORY_THEMES } from "@/lib/categories";
-import { useHydrated, useVault } from "@/lib/vault";
+import { useHydrated } from "@/lib/local-store";
+import { useVault } from "@/lib/vault";
 
 const TILTS = ["-rotate-1", "rotate-1", "rotate-0", "-rotate-[0.5deg]"];
 

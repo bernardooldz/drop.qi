@@ -5,31 +5,56 @@ import { useRef, useState } from "react";
 import { Lock, X } from "lucide-react";
 import { DropCard } from "@/components/DropCard";
 import { CATEGORY_THEMES } from "@/lib/categories";
+import { formatDropDate } from "@/lib/dates";
+import { useHydrated } from "@/lib/local-store";
+import { useVisits } from "@/lib/visits";
 import type { DailyDrop } from "@/types/drop";
 
 export interface CalendarDayData {
   day: number;
+  dateKey: string;
   drop?: DailyDrop;
-  isToday: boolean;
+  isCurrent: boolean;
   isFuture: boolean;
 }
 
 interface CalendarGridProps {
   leadingBlanks: number;
+  totalDays: number;
   days: CalendarDayData[];
 }
+
+type DayState = "future" | "empty" | "pending" | "current" | "seen" | "missed" | "archive";
 
 const WEEKDAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
 
 // Inclinação "de figurinha colada à mão", fixa por dia para não mudar a cada render.
 const TILTS = ["-2deg", "1.5deg", "-1deg", "2deg", "0deg", "-1.5deg", "1deg"];
 
-// Listras diagonais para dias sem drop (perdidos ou ainda bloqueados).
+// Listras diagonais para dias perdidos ou ainda bloqueados.
 const HATCH = "repeating-linear-gradient(135deg, rgba(0,0,0,0.07) 0 4px, transparent 4px 9px)";
 
-export function CalendarGrid({ leadingBlanks, days }: CalendarGridProps) {
+export function CalendarGrid({ leadingBlanks, totalDays, days }: CalendarGridProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState<DailyDrop | null>(null);
+  const hydrated = useHydrated();
+  const visits = useVisits();
+  const visited = new Set(visits);
+  // Chaves YYYY-MM-DD ordenam como texto: o menor é a primeira visita.
+  const firstVisit = visits.length > 0 ? visits.reduce((min, key) => (key < min ? key : min)) : null;
+
+  function stateOf({ dateKey, drop, isCurrent, isFuture }: CalendarDayData): DayState {
+    if (isFuture) return "future";
+    if (!drop) return "empty";
+    if (isCurrent) return "current";
+    // Antes de ler as visitas não dá para saber se foi visto: neutro em vez de piscar "perdido".
+    if (!hydrated) return "pending";
+    if (visited.has(dateKey)) return "seen";
+    // Antes de a pessoa conhecer o app não existe "perdido": o dia fica só como arquivo para ler.
+    return firstVisit && dateKey >= firstVisit ? "missed" : "archive";
+  }
+
+  const seenCount = hydrated ? days.filter((data) => data.drop && (data.isCurrent || visited.has(data.dateKey))).length : 0;
 
   function open(drop: DailyDrop) {
     setSelected(drop);
@@ -38,6 +63,22 @@ export function CalendarGrid({ leadingBlanks, days }: CalendarGridProps) {
 
   return (
     <>
+      <div className="mt-3 flex items-center gap-3">
+        <div
+          role="progressbar"
+          aria-label="Drops vistos no mês"
+          aria-valuenow={seenCount}
+          aria-valuemin={0}
+          aria-valuemax={totalDays}
+          className="h-4 flex-1 border-[3px] border-ink bg-cream"
+        >
+          <div style={{ width: `${(seenCount / totalDays) * 100}%` }} className="h-full bg-ink transition-[width] duration-500" />
+        </div>
+        <span className="shrink-0 font-display text-sm font-bold">
+          {hydrated ? seenCount : "–"}/{totalDays} vistos
+        </span>
+      </div>
+
       <div className="mt-5 grid grid-cols-7 gap-1.5 sm:gap-2.5">
         {WEEKDAYS.map((weekday, i) => (
           <div
@@ -54,7 +95,7 @@ export function CalendarGrid({ leadingBlanks, days }: CalendarGridProps) {
         ))}
 
         {days.map((data) => (
-          <CalendarDay key={data.day} {...data} onOpen={open} />
+          <CalendarDay key={data.day} day={data.day} drop={data.drop} state={stateOf(data)} onOpen={open} />
         ))}
       </div>
 
@@ -96,12 +137,23 @@ function DropModalContent({ drop, onClose }: { drop: DailyDrop; onClose: () => v
   );
 }
 
-interface CalendarDayProps extends CalendarDayData {
+interface CalendarDayProps {
+  day: number;
+  drop?: DailyDrop;
+  state: DayState;
   onOpen: (drop: DailyDrop) => void;
 }
 
-function CalendarDay({ day, drop, isToday, isFuture, onOpen }: CalendarDayProps) {
-  if (isFuture) {
+// Figurinha "levanta" no hover e afunda no clique, como os botões.
+const PRESSABLE =
+  "cursor-pointer transition-[translate,box-shadow] duration-100 hover:-translate-y-1 hover:shadow-brutal-sm active:translate-y-0 active:shadow-none focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
+const NUMBER = "absolute left-1 top-0.5 font-display text-xs font-bold sm:left-1.5 sm:text-sm";
+
+function CalendarDay({ day, drop, state, onOpen }: CalendarDayProps) {
+  const tilt = TILTS[day % TILTS.length];
+
+  if (state === "future") {
     return (
       <div
         aria-label={`Dia ${day}, bloqueado`}
@@ -115,38 +167,49 @@ function CalendarDay({ day, drop, isToday, isFuture, onOpen }: CalendarDayProps)
     );
   }
 
-  if (!drop) {
+  if (state === "empty" || state === "pending" || !drop) {
     return (
       <div
-        aria-label={`Dia ${day}, drop perdido`}
-        style={{ backgroundImage: HATCH, rotate: TILTS[day % TILTS.length] }}
-        className="relative aspect-square border-2 border-ink bg-white"
+        aria-label={state === "pending" ? `Dia ${day}` : `Dia ${day}, sem drop`}
+        className="relative aspect-square border-2 border-ink/30 bg-white/70 text-ink/40"
       >
-        <span className="absolute left-1 top-0.5 font-display text-xs font-bold sm:left-1.5 sm:text-sm">{day}</span>
+        <span className={NUMBER}>{day}</span>
+      </div>
+    );
+  }
+
+  const Icon = CATEGORY_THEMES[drop.categoryId].icon;
+  const label = formatDropDate(drop.id);
+
+  if (state === "missed") {
+    return (
+      <button
+        type="button"
+        onClick={() => onOpen(drop)}
+        aria-label={`${label}: drop perdido, ${drop.categoryName}. Abrir drop`}
+        style={{ backgroundImage: HATCH, rotate: tilt }}
+        className={`relative aspect-square border-2 border-ink bg-white ${PRESSABLE}`}
+      >
+        <span className={NUMBER}>{day}</span>
         <span
           aria-hidden
           className="absolute bottom-0 right-1 font-display text-base font-bold leading-none text-ink/40 sm:bottom-0.5 sm:right-1.5 sm:text-2xl"
         >
           ×
         </span>
-      </div>
+      </button>
     );
   }
 
-  const Icon = CATEGORY_THEMES[drop.categoryId].icon;
-  // Figurinha "levanta" no hover e afunda no clique, como os botões.
-  const pressable =
-    "cursor-pointer transition-[translate,box-shadow] duration-100 hover:-translate-y-1 hover:shadow-brutal-sm active:translate-y-0 active:shadow-none focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-ink";
-
-  if (isToday) {
+  if (state === "current") {
     return (
       <button
         type="button"
         onClick={() => onOpen(drop)}
-        aria-label={`Hoje, dia ${day}: ${drop.categoryName}. Abrir drop`}
+        aria-label={`${label}, drop atual: ${drop.categoryName}. Abrir drop`}
         aria-current="date"
         style={{ backgroundColor: drop.themeColor }}
-        className={`relative z-10 flex aspect-square flex-col items-center justify-center border-4 border-ink shadow-brutal-sm motion-safe:animate-breathe ${pressable}`}
+        className={`relative z-10 flex aspect-square flex-col items-center justify-center border-4 border-ink shadow-brutal-sm motion-safe:animate-breathe ${PRESSABLE}`}
       >
         <span className="mt-1 font-display text-base font-bold leading-none sm:mt-0 sm:text-xl">{day}</span>
         <Icon aria-hidden className="mt-0.5 hidden size-4 sm:block" strokeWidth={2.5} />
@@ -157,15 +220,19 @@ function CalendarDay({ day, drop, isToday, isFuture, onOpen }: CalendarDayProps)
     );
   }
 
+  const isArchive = state === "archive";
+
   return (
     <button
       type="button"
       onClick={() => onOpen(drop)}
-      aria-label={`Dia ${day}: ${drop.categoryName}. Abrir drop`}
-      style={{ backgroundColor: drop.themeColor, rotate: TILTS[day % TILTS.length] }}
-      className={`relative aspect-square border-2 border-ink shadow-[2px_2px_0_0_rgba(0,0,0,1)] ${pressable}`}
+      aria-label={`${label}: ${drop.categoryName}${isArchive ? ", antes da sua primeira visita" : ""}. Abrir drop`}
+      style={{ backgroundColor: drop.themeColor, rotate: tilt }}
+      className={`relative aspect-square border-2 border-ink shadow-[2px_2px_0_0_rgba(0,0,0,1)] ${PRESSABLE} ${
+        isArchive ? "opacity-45 hover:opacity-100" : ""
+      }`}
     >
-      <span className="absolute left-1 top-0.5 font-display text-xs font-bold sm:left-1.5 sm:text-sm">{day}</span>
+      <span className={NUMBER}>{day}</span>
       <Icon aria-hidden className="absolute bottom-1 right-1 size-3 sm:bottom-1.5 sm:right-1.5 sm:size-4" strokeWidth={2.5} />
     </button>
   );

@@ -1,23 +1,17 @@
 import Image from "next/image";
 import { CalendarGrid } from "@/components/CalendarGrid";
 import { CATEGORY_THEMES } from "@/lib/categories";
+import { daysInMonth, firstWeekdayOfMonth, formatMonthLabel, toDateKey, type DateParts } from "@/lib/dates";
 import type { DailyDrop } from "@/types/drop";
 
 interface HistoryCalendarProps {
-  today: Date;
-  history: Map<number, DailyDrop>;
+  // Data do drop atual: define o mês exibido e o dia destacado.
+  current: DateParts;
+  monthDrops: Record<number, DailyDrop>;
 }
 
-export function HistoryCalendar({ today, history }: HistoryCalendarProps) {
-  const year = today.getFullYear();
-  const month = today.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const leadingBlanks = new Date(year, month, 1).getDay();
-  const rawMonthLabel = today.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-  // "outubro de 2026" → "Outubro de 2026" (a classe `capitalize` também maiusculizaria o "de").
-  const monthLabel = rawMonthLabel.charAt(0).toUpperCase() + rawMonthLabel.slice(1);
-  const collected = history.size;
-  const progress = Math.round((collected / daysInMonth) * 100);
+export function HistoryCalendar({ current, monthDrops }: HistoryCalendarProps) {
+  const totalDays = daysInMonth(current);
 
   return (
     <section
@@ -36,30 +30,21 @@ export function HistoryCalendar({ today, history }: HistoryCalendarProps) {
       </div>
 
       <h2 id="history-title" className="font-display text-2xl font-bold sm:text-3xl">
-        {monthLabel}
+        {formatMonthLabel(current)}
       </h2>
 
-      <div className="mt-3 flex items-center gap-3">
-        <div
-          role="progressbar"
-          aria-label="Drops coletados no mês"
-          aria-valuenow={collected}
-          aria-valuemin={0}
-          aria-valuemax={daysInMonth}
-          className="h-4 flex-1 border-[3px] border-ink bg-cream"
-        >
-          <div style={{ width: `${progress}%` }} className="h-full bg-ink" />
-        </div>
-        <span className="shrink-0 font-display text-sm font-bold">
-          {collected}/{daysInMonth} drops
-        </span>
-      </div>
-
       <CalendarGrid
-        leadingBlanks={leadingBlanks}
-        days={Array.from({ length: daysInMonth }, (_, i) => {
-          const day = i + 1;
-          return { day, drop: history.get(day), isToday: day === today.getDate(), isFuture: day > today.getDate() };
+        leadingBlanks={firstWeekdayOfMonth(current)}
+        totalDays={totalDays}
+        days={Array.from({ length: totalDays }, (_, i) => {
+          const date = { ...current, day: i + 1 };
+          return {
+            day: date.day,
+            dateKey: toDateKey(date),
+            drop: monthDrops[date.day],
+            isCurrent: date.day === current.day,
+            isFuture: date.day > current.day,
+          };
         })}
       />
 
