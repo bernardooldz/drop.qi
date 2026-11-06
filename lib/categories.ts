@@ -57,8 +57,10 @@ export const CATEGORY_THEMES: Record<DropCategory, CategoryTheme> = {
     color: "#00e676",
     icon: Leaf,
     catchphrase: "A natureza é doida!",
-    // Personagens ainda não desenhados: slots mostram placeholder.
-    mascots: [{ name: "Em breve" }, { name: "Em breve" }],
+    mascots: [
+      mascot("Naturalista", "naturalista"),
+      mascot("Capivara", "capivara"),
+    ],
   },
   pop: {
     name: "Cultura Pop",
