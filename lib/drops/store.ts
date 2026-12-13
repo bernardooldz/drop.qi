@@ -11,7 +11,12 @@ export interface DropStore {
   saveIfAbsent(date: DateParts, drop: DailyDrop): Promise<boolean>;
 }
 
-export const redisKey = (date: DateParts) => `daily_drop_${toDateKey(date)}`;
+export const formatRedisKey = (date: DateParts, rawPrefix = "") => {
+  const prefix = rawPrefix.trim().replace(/:+$/, "");
+  return `${prefix ? `${prefix}:` : ""}daily_drop_${toDateKey(date)}`;
+};
+
+export const redisKey = (date: DateParts) => formatRedisKey(date, process.env.REDIS_KEY_PREFIX);
 
 class UpstashDropStore implements DropStore {
   constructor(private readonly redis: Redis) {}

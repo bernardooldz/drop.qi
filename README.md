@@ -32,6 +32,7 @@ Em desenvolvimento, crie um `.env.local` com estas variáveis. Na Vercel, config
 | `GEMINI_API_KEY` | sim | Chave da API do Gemini (Google AI Studio) |
 | `CRON_SECRET` | sim | Segredo que a Vercel envia no header `Authorization` do cron |
 | `GEMINI_MODEL` | não | Troca o modelo (padrão: `gemini-flash-latest`) |
+| `REDIS_KEY_PREFIX` | não | Prefixo opcional nas chaves do Redis (ex.: `dev` gera `dev:daily_drop_YYYY-MM-DD`) para isolar dev/preview de produção no mesmo banco |
 | `SITE_URL` | não | Domínio próprio (ex.: `https://dropqi.com.br`) para canonical, sitemap e Open Graph. Sem ela, usa o domínio de produção da Vercel |
 
 Em produção, faltar qualquer uma das obrigatórias faz o app falhar com erro claro em vez de mostrar dado falso.
