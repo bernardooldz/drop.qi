@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Clock } from "lucide-react";
+import { ArrowRight, CalendarDays } from "lucide-react";
 import { DropStage } from "@/components/DropStage";
 import { JsonLd } from "@/components/JsonLd";
+import { NextDropBadge } from "@/components/NextDropBadge";
 import { VisitTracker } from "@/components/VisitTracker";
 import { dropIdToDateKey, toDateKey, todayParts } from "@/lib/dates";
 import { getCurrentDrop } from "@/lib/drops/queries";
@@ -28,13 +29,13 @@ export default async function HomePage() {
 
   if (!current) return <FirstDropSoon />;
 
-  const isToday = toDateKey(current.date) === toDateKey(today);
+  const dropDateKey = toDateKey(current.date);
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col items-center gap-24 px-4 pb-16 pt-14 sm:px-6 lg:pt-20">
-      <VisitTracker dateKey={toDateKey(current.date)} />
+      <VisitTracker dateKey={dropDateKey} />
       <JsonLd data={structuredData(current.drop)} />
-      <DropStage drop={current.drop} isToday={isToday} />
+      <DropStage drop={current.drop} />
 
       <div className="flex flex-col items-center gap-5 sm:flex-row">
         <Link
@@ -45,11 +46,7 @@ export default async function HomePage() {
           Ver meu calendário
           <ArrowRight aria-hidden className="size-5" strokeWidth={2.5} />
         </Link>
-        <p className="inline-flex -rotate-1 items-center gap-2 border-[3px] border-ink bg-white px-4 py-2 font-display text-sm font-bold shadow-brutal-sm">
-          <Clock aria-hidden className="size-4" strokeWidth={2.5} />
-          {/* Antes das 8h o drop exibido é o de ontem e o próximo sai hoje mesmo. */}
-          Próximo drop {isToday ? "amanhã" : "hoje"} às 08:00
-        </p>
+        <NextDropBadge dateKey={dropDateKey} />
       </div>
     </main>
   );

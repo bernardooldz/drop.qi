@@ -7,12 +7,10 @@ import type { DailyDrop } from "@/types/drop";
 
 interface DropStageProps {
   drop: DailyDrop;
-  // false quando o drop exibido é o de ontem (antes das 8h): sem selo "HOJE!".
-  isToday?: boolean;
 }
 
 // Card da curiosidade com os mascotes, o balão de fala e formas decorativas da categoria.
-export function DropStage({ drop, isToday = true }: DropStageProps) {
+export function DropStage({ drop }: DropStageProps) {
   const theme = CATEGORY_THEMES[drop.categoryId];
   const [leftMascot, rightMascot] = theme.mascots;
 
@@ -45,7 +43,7 @@ export function DropStage({ drop, isToday = true }: DropStageProps) {
         </div>
 
         <HoverZone className="relative motion-safe:animate-drop-in">
-          <DropCard drop={drop} isToday={isToday} />
+          <DropCard drop={drop} />
         </HoverZone>
       </div>
     </ReactionProvider>

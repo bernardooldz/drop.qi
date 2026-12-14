@@ -18,6 +18,10 @@ export function todayParts(now: Date = new Date()): DateParts {
   return parseDateKey(dateKeyFormatter.format(now));
 }
 
+export function isTodayDateKey(dateKey: string, now: Date = new Date()): boolean {
+  return dateKey === toDateKey(todayParts(now));
+}
+
 // Chave usada no Redis e no registro de visitas: YYYY-MM-DD.
 export function toDateKey({ year, month, day }: DateParts): string {
   return `${year}-${pad(month)}-${pad(day)}`;

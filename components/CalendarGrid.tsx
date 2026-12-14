@@ -132,7 +132,7 @@ function DropModalContent({ drop, onClose }: { drop: DailyDrop; onClose: () => v
         <X aria-hidden className="size-4" strokeWidth={3} />
         Fechar
       </button>
-      <DropCard drop={drop} isToday={false} headingLevel="h2" />
+      <DropCard drop={drop} showTodayBadge={false} headingLevel="h2" />
     </div>
   );
 }
