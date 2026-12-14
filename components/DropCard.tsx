@@ -1,18 +1,20 @@
 import { Clock, Sparkles, type LucideIcon } from "lucide-react";
 import { SaveButton } from "@/components/SaveButton";
 import { ShareButton } from "@/components/ShareButton";
+import { TodaySticker } from "@/components/TodaySticker";
 import { CATEGORY_THEMES } from "@/lib/categories";
-import { formatDropDate } from "@/lib/dates";
+import { dropIdToDateKey, formatDropDate } from "@/lib/dates";
 import type { DailyDrop } from "@/types/drop";
 
 interface DropCardProps {
   drop: DailyDrop;
-  isToday?: boolean;
+  // false no modal do calendário, onde o selo "HOJE!" não se aplica.
+  showTodayBadge?: boolean;
   // h2 quando o card aparece dentro de outra seção (modal do calendário).
   headingLevel?: "h1" | "h2";
 }
 
-export function DropCard({ drop, isToday = true, headingLevel = "h1" }: DropCardProps) {
+export function DropCard({ drop, showTodayBadge = true, headingLevel = "h1" }: DropCardProps) {
   const Heading = headingLevel;
   const CategoryIcon = CATEGORY_THEMES[drop.categoryId].icon;
 
@@ -29,7 +31,7 @@ export function DropCard({ drop, isToday = true, headingLevel = "h1" }: DropCard
         aria-hidden
         className="absolute -top-4 left-1/2 h-8 w-28 -translate-x-1/2 rotate-[-4deg] border-2 border-ink/15 bg-white/70"
       />
-      {isToday && <TodaySticker />}
+      {showTodayBadge && <TodaySticker dateKey={dropIdToDateKey(drop.id)} />}
 
       <div className="relative flex flex-wrap items-center justify-between gap-3">
         <span className="inline-flex items-center gap-1.5 border-[3px] border-ink bg-white px-3 py-1 font-display text-xs font-bold uppercase tracking-wide shadow-brutal-sm">
@@ -87,27 +89,6 @@ function CardTexture({ Icon }: { Icon: LucideIcon }) {
         }}
       />
       <Icon className="absolute -bottom-12 -right-10 size-64 -rotate-12 opacity-[0.13]" strokeWidth={1.5} />
-    </div>
-  );
-}
-
-function TodaySticker() {
-  // Estrela de 16 pontas gerada em polar: raio alterna entre ponta (48) e vale (38).
-  const points = Array.from({ length: 32 }, (_, i) => {
-    const angle = (Math.PI * i) / 16;
-    const radius = i % 2 === 0 ? 48 : 38;
-    return `${50 + radius * Math.cos(angle)},${50 + radius * Math.sin(angle)}`;
-  }).join(" ");
-
-  return (
-    // Abaixo de lg os mascotes ocupam os cantos de cima; o selo vai para o canto inferior esquerdo.
-    <div className="absolute -bottom-14 -left-3 z-10 size-20 -rotate-12 lg:-right-8 lg:-top-12 lg:bottom-auto lg:left-auto lg:size-24 lg:rotate-12 motion-safe:animate-pop-in">
-      <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 size-full motion-safe:animate-spin-slow">
-        <polygon points={points} fill="#ffde59" stroke="#000" strokeWidth="4" strokeLinejoin="round" />
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center font-display text-sm font-bold uppercase sm:text-base">
-        Hoje!
-      </span>
     </div>
   );
 }
