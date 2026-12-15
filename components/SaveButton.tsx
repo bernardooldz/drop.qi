@@ -19,7 +19,8 @@ export function SaveButton({ drop }: { drop: DailyDrop }) {
         const nowSaved = vault.toggle(drop);
         if (!nowSaved) return;
         const rect = event.currentTarget.getBoundingClientRect();
-        burstConfetti({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+        const container = event.currentTarget.closest("dialog") ?? document.body;
+        burstConfetti({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }, 36, container);
         celebrate();
       }}
       className={`btn-brutal inline-flex items-center justify-center gap-2 whitespace-nowrap px-4 py-3 font-display text-sm font-bold uppercase sm:px-5 sm:text-base ${

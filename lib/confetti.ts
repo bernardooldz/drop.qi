@@ -1,7 +1,7 @@
 // Confete imperativo via Web Animations API: sem dependência e sem estado React.
 const PALETTE = ["#00e5ff", "#ffde59", "#00e676", "#ff66c4", "#ff9100"];
 
-export function burstConfetti(origin: { x: number; y: number }, pieces = 36) {
+export function burstConfetti(origin: { x: number; y: number }, pieces = 36, container: HTMLElement = document.body) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   for (let i = 0; i < pieces; i++) {
@@ -20,7 +20,8 @@ export function burstConfetti(origin: { x: number; y: number }, pieces = 36) {
       pointerEvents: "none",
       zIndex: "100",
     });
-    document.body.appendChild(el);
+    // Quando disparado dentro de um <dialog> modal, precisa ser montado nele para ficar na top layer.
+    container.appendChild(el);
 
     // Leque para cima com gravidade simulada no último quadro.
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.1;
