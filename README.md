@@ -34,6 +34,7 @@ Em desenvolvimento, crie um `.env.local` com estas variáveis. Na Vercel, config
 | `GEMINI_MODEL` | não | Troca o modelo (padrão: `gemini-flash-latest`) |
 | `REDIS_KEY_PREFIX` | não | Prefixo opcional nas chaves do Redis (ex.: `dev` gera `dev:daily_drop_YYYY-MM-DD`) para isolar dev/preview de produção no mesmo banco |
 | `SITE_URL` | não | Domínio próprio (ex.: `https://dropqi.com.br`) para canonical, sitemap e Open Graph. Sem ela, usa o domínio de produção da Vercel |
+| `CRON_HEARTBEAT_URL` | não | URL de ping do [Healthchecks.io](https://healthchecks.io) (ou compatível) para monitorar o `/api/cron` diário e avisar falhas ou ausências de execução |
 
 Em produção, faltar qualquer uma das obrigatórias faz o app falhar com erro claro em vez de mostrar dado falso.
 
