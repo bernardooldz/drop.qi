@@ -32,15 +32,15 @@ export default function NotFound() {
 
         <div
           aria-hidden
-          className="pointer-events-none absolute -top-20 right-2 w-24 sm:w-28 lg:-right-44 lg:top-1/2 lg:w-40 lg:-translate-y-1/2"
+          className="pointer-events-none absolute -top-24 right-2 w-20 sm:w-24 lg:-right-44 lg:top-1/2 lg:w-36 lg:-translate-y-1/2"
         >
           <div className="motion-safe:animate-float-delayed">
             <Image
-              src="/mascots/mumia/mumia-05-investigando-mapa.png"
+              src="/mascots/mumia/mumia-03-lendo-mapa.png"
               alt=""
-              width={303}
-              height={240}
-              sizes="(min-width: 1024px) 160px, 112px"
+              width={186}
+              height={238}
+              sizes="(min-width: 1024px) 144px, 96px"
               className="h-auto w-full"
             />
           </div>
