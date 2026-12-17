@@ -1,5 +1,5 @@
 import "server-only";
-import { GoogleGenAI, ThinkingLevel } from "@google/genai";
+import { GoogleGenAI } from "@google/genai";
 import { CATEGORY_THEMES } from "@/lib/categories";
 import { FIXTURE_FACTS, fixturesAllowed } from "@/lib/drops/fixtures";
 import { CONTENT_MAX, TITLE_MAX, generatedDropSchema, type GeneratedDrop } from "@/lib/drops/schema";
@@ -12,9 +12,9 @@ interface GenerateInput {
 }
 
 const MAX_ATTEMPTS = 3;
-// 15s por tentativa × 3 = até 45s, deixando folga nos 60s do /api/cron para Redis + heartbeat.
-export const ATTEMPT_TIMEOUT_MS = 15_000;
-const DEFAULT_MODEL = "gemini-flash-latest";
+// 25s por tentativa × 3 = até 75s, deixando folga nos 90s do /api/cron para Redis + heartbeat.
+export const ATTEMPT_TIMEOUT_MS = 25_000;
+const DEFAULT_MODEL = "gemini-2.5-flash";
 
 // Recortes variados evitam que o modelo sempre caia no fato mais clichê da categoria.
 const EDITORIAL_ANGLES = [
@@ -77,7 +77,7 @@ export async function generateDrop(input: GenerateInput): Promise<GeneratedDrop>
         contents: buildPrompt(input),
         config: {
           abortSignal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          thinkingConfig: { thinkingBudget: 0 },
           responseMimeType: "application/json",
           responseJsonSchema: RESPONSE_SCHEMA,
           temperature: 1,
