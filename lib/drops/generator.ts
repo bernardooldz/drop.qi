@@ -77,7 +77,7 @@ export async function generateDrop(input: GenerateInput): Promise<GeneratedDrop>
         contents: buildPrompt(input),
         config: {
           abortSignal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
-          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           responseMimeType: "application/json",
           responseJsonSchema: RESPONSE_SCHEMA,
           temperature: 1,
