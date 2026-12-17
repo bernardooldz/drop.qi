@@ -5,8 +5,8 @@ import { DROPS_TAG } from "@/lib/drops/queries";
 import { publishTodayDrop } from "@/lib/drops/publish";
 
 export const dynamic = "force-dynamic";
-// Gemini com até 3 tentativas pode passar dos 10s padrão.
-export const maxDuration = 60;
+// 3 tentativas de até 25s no Gemini + folga para Redis e heartbeat (Fluid Compute suporta até 300s).
+export const maxDuration = 90;
 
 export async function GET(request: Request) {
   if (!isCronAuthorized(request.headers.get("authorization"), process.env.CRON_SECRET, process.env.NODE_ENV)) {

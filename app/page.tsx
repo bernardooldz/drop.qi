@@ -81,7 +81,7 @@ function FirstDropSoon() {
         <Image src="/mascots/cerebro/cerebro-02-ideia.png" alt="" width={243} height={259} className="h-auto w-full" />
       </div>
       <h1 className="mt-6 font-display text-4xl font-bold">O primeiro drop está a caminho</h1>
-      <p className="mt-3 text-ink/70">Todo dia às 08:00 chega uma curiosidade nova. Volte daqui a pouco!</p>
+      <p className="mt-3 text-ink/70">Todo dia às 06:00 chega uma curiosidade nova. Volte daqui a pouco!</p>
     </main>
   );
 }
