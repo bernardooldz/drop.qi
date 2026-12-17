@@ -1,24 +1,33 @@
 import { Atom, Clapperboard, Cpu, Landmark, Leaf, type LucideIcon } from "lucide-react";
 import type { DropCategory } from "@/types/drop";
 
-export type MascotPose = "idle" | "idea" | "celebrate";
+export type MascotPose = "idle" | "idea" | "action" | "celebrate";
 
 export interface Mascot {
   name: string;
   // Caminhos em /public. Ausente = slot renderiza placeholder até o asset existir.
   poses?: Record<MascotPose, string>;
+  // Poses espelhadas horizontalmente para ficarem voltadas na direção do card.
+  flippedPoses?: readonly MascotPose[];
 }
 
 // Todos os personagens seguem o padrão <pasta>/<pasta>-0N-<pose>.png.
-function mascot(name: string, folder: string): Mascot {
+function mascot(
+  name: string,
+  folder: string,
+  actionSlug: string,
+  flippedPoses?: readonly MascotPose[],
+): Mascot {
   const base = `/mascots/${folder}/${folder}`;
   return {
     name,
     poses: {
       idle: `${base}-01-neutro.png`,
       idea: `${base}-02-ideia.png`,
+      action: `${base}-03-${actionSlug}.png`,
       celebrate: `${base}-04-comemorando.png`,
     },
+    flippedPoses,
   };
 }
 
@@ -38,8 +47,8 @@ export const CATEGORY_THEMES: Record<DropCategory, CategoryTheme> = {
     icon: Atom,
     catchphrase: "Sabia dessa?!",
     mascots: [
-      mascot("Astro", "astronauta-menino"),
-      mascot("Stella", "astronauta-menina"),
+      mascot("Astro", "astronauta-menino", "investigando", ["idea"]),
+      mascot("Stella", "astronauta-menina", "analisando", ["action"]),
     ],
   },
   history: {
@@ -48,8 +57,8 @@ export const CATEGORY_THEMES: Record<DropCategory, CategoryTheme> = {
     icon: Landmark,
     catchphrase: "Isso aconteceu mesmo!",
     mascots: [
-      mascot("Explorador", "explorador"),
-      mascot("Múmia", "mumia"),
+      mascot("Explorador", "explorador", "investigando", ["idea"]),
+      mascot("Múmia", "mumia", "lendo-mapa"),
     ],
   },
   nature: {
@@ -58,8 +67,8 @@ export const CATEGORY_THEMES: Record<DropCategory, CategoryTheme> = {
     icon: Leaf,
     catchphrase: "A natureza é doida!",
     mascots: [
-      mascot("Naturalista", "naturalista"),
-      mascot("Capivara", "capivara"),
+      mascot("Naturalista", "naturalista", "anotando", ["idea"]),
+      mascot("Capivara", "capivara", "plantando", ["idle", "action"]),
     ],
   },
   pop: {
@@ -68,8 +77,8 @@ export const CATEGORY_THEMES: Record<DropCategory, CategoryTheme> = {
     icon: Clapperboard,
     catchphrase: "Plot twist!",
     mascots: [
-      mascot("Cinéfilo", "cinefilo"),
-      mascot("Cineasta", "cineasta"),
+      mascot("Cinéfilo", "cinefilo", "assistindo"),
+      mascot("Cineasta", "cineasta", "fotografando", ["idle", "action", "celebrate"]),
     ],
   },
   tech: {
@@ -78,8 +87,8 @@ export const CATEGORY_THEMES: Record<DropCategory, CategoryTheme> = {
     icon: Cpu,
     catchphrase: "Bug ou feature?",
     mascots: [
-      mascot("Programador", "programador"),
-      mascot("Robô", "robo"),
+      mascot("Programador", "programador", "programando", ["idea"]),
+      mascot("Robô", "robo", "programando", ["idle", "action"]),
     ],
   },
 };

@@ -1,7 +1,7 @@
 import { DropCard } from "@/components/DropCard";
 import { MascotSlot } from "@/components/MascotSlot";
 import { SpeechBubble } from "@/components/SpeechBubble";
-import { HoverZone, ReactionProvider } from "@/components/StageReaction";
+import { ReactionProvider } from "@/components/StageReaction";
 import { CATEGORY_THEMES } from "@/lib/categories";
 import type { DailyDrop } from "@/types/drop";
 
@@ -42,9 +42,9 @@ export function DropStage({ drop }: DropStageProps) {
           />
         </div>
 
-        <HoverZone className="relative motion-safe:animate-drop-in">
+        <div className="relative motion-safe:animate-drop-in">
           <DropCard drop={drop} />
-        </HoverZone>
+        </div>
       </div>
     </ReactionProvider>
   );

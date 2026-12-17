@@ -5,50 +5,59 @@ import type { MascotPose } from "@/lib/categories";
 
 interface StageReaction {
   pose: MascotPose;
-  setHovering: (hovering: boolean) => void;
   celebrate: () => void;
 }
 
 const noop = () => {};
 // Fora de um provider (ex.: card no modal do calendário) os mascotes ficam parados.
-const ReactionContext = createContext<StageReaction>({ pose: "idle", setHovering: noop, celebrate: noop });
+const ReactionContext = createContext<StageReaction>({ pose: "idle", celebrate: noop });
 
+const AMBIENT_POSES: readonly MascotPose[] = ["idle", "idea", "action"];
+const POSE_INTERVAL_MS = 4500;
 const CELEBRATION_MS = 2600;
 
 export function ReactionProvider({ children }: { children: ReactNode }) {
-  const [hovering, setHovering] = useState(false);
+  const [ambientIndex, setAmbientIndex] = useState(0);
   const [celebrating, setCelebrating] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const celebrateTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const celebrate = useCallback(() => {
-    clearTimeout(timer.current);
-    setCelebrating(true);
-    timer.current = setTimeout(() => setCelebrating(false), CELEBRATION_MS);
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let intervalId: ReturnType<typeof setInterval> | undefined;
+
+    const syncCycle = () => {
+      clearInterval(intervalId);
+      if (mediaQuery.matches) {
+        setAmbientIndex(0);
+        return;
+      }
+      intervalId = setInterval(() => {
+        setAmbientIndex((current) => (current + 1) % AMBIENT_POSES.length);
+      }, POSE_INTERVAL_MS);
+    };
+
+    syncCycle();
+    mediaQuery.addEventListener("change", syncCycle);
+
+    return () => {
+      clearInterval(intervalId);
+      mediaQuery.removeEventListener("change", syncCycle);
+    };
   }, []);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const celebrate = useCallback(() => {
+    clearTimeout(celebrateTimer.current);
+    setCelebrating(true);
+    celebrateTimer.current = setTimeout(() => setCelebrating(false), CELEBRATION_MS);
+  }, []);
 
-  const pose: MascotPose = celebrating ? "celebrate" : hovering ? "idea" : "idle";
+  useEffect(() => () => clearTimeout(celebrateTimer.current), []);
 
-  return <ReactionContext.Provider value={{ pose, setHovering, celebrate }}>{children}</ReactionContext.Provider>;
+  const pose: MascotPose = celebrating ? "celebrate" : AMBIENT_POSES[ambientIndex];
+
+  return <ReactionContext.Provider value={{ pose, celebrate }}>{children}</ReactionContext.Provider>;
 }
 
 export function useStageReaction() {
   return useContext(ReactionContext);
-}
-
-// Área do card que deixa os mascotes "pensativos" enquanto o usuário lê.
-export function HoverZone({ children, className }: { children: ReactNode; className?: string }) {
-  const { setHovering } = useStageReaction();
-  return (
-    <div
-      className={className}
-      onPointerEnter={() => setHovering(true)}
-      onPointerLeave={() => setHovering(false)}
-      onFocus={() => setHovering(true)}
-      onBlur={() => setHovering(false)}
-    >
-      {children}
-    </div>
-  );
 }
