@@ -5,6 +5,7 @@ import type { MascotPose } from "@/lib/categories";
 
 const REACTION_TEXT: Record<Exclude<MascotPose, "idle">, string> = {
   idea: "Hmm… guarda essa!",
+  action: "Olha só isso!",
   celebrate: "Foi pro Cofre! 🎉",
 };
 

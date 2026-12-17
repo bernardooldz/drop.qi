@@ -14,7 +14,7 @@ interface MascotSlotProps {
     | "motion-safe:animate-breathe";
 }
 
-const POSES: MascotPose[] = ["idle", "idea", "celebrate"];
+const POSES: MascotPose[] = ["idle", "idea", "action", "celebrate"];
 
 export function MascotSlot({ mascot, className, animation }: MascotSlotProps) {
   const { pose } = useStageReaction();
@@ -25,18 +25,25 @@ export function MascotSlot({ mascot, className, animation }: MascotSlotProps) {
       <div className={`relative aspect-[3/4] w-full ${animation}`}>
         {mascot.poses ? (
           // Todas as poses ficam montadas e trocam por opacidade: sem piscar carregando imagem nova.
-          POSES.map((name) => (
-            <Image
-              key={name}
-              src={mascot.poses![name]}
-              alt=""
-              fill
-              sizes="(min-width: 1024px) 144px, 96px"
-              className={`object-contain transition-[opacity,scale] duration-200 ${
-                pose === name ? "scale-100 opacity-100" : "scale-90 opacity-0"
-              }`}
-            />
-          ))
+          POSES.map((name) => {
+            const flipped = mascot.flippedPoses?.includes(name);
+            return (
+              <div
+                key={name}
+                className={`absolute inset-0 motion-safe:transition-[opacity,scale] motion-safe:duration-300 ${
+                  pose === name ? "scale-100 opacity-100" : "scale-95 opacity-0"
+                }`}
+              >
+                <Image
+                  src={mascot.poses![name]}
+                  alt=""
+                  fill
+                  sizes="(min-width: 1024px) 144px, 96px"
+                  className={`object-contain ${flipped ? "-scale-x-100" : ""}`}
+                />
+              </div>
+            );
+          })
         ) : (
           <div
             aria-hidden
