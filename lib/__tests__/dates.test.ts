@@ -15,15 +15,15 @@ describe("isTodayDateKey", () => {
     expect(isTodayDateKey("2026-11-01", new Date("2026-11-02T02:59:59Z"))).toBe(true);
   });
 
-  it("retorna false entre 00:00 e 08:00 BRT para o drop do dia anterior", () => {
-    // 03:00 UTC = 00:00 BRT; 10:59 UTC = 07:59 BRT.
+  it("retorna false entre 00:00 e 06:00 BRT para o drop do dia anterior", () => {
+    // 03:00 UTC = 00:00 BRT; 08:59 UTC = 05:59 BRT.
     expect(isTodayDateKey("2026-11-01", new Date("2026-11-02T03:00:00Z"))).toBe(false);
-    expect(isTodayDateKey("2026-11-01", new Date("2026-11-02T10:59:59Z"))).toBe(false);
+    expect(isTodayDateKey("2026-11-01", new Date("2026-11-02T08:59:59Z"))).toBe(false);
   });
 
   it("retorna true após o drop do novo dia ser publicado", () => {
-    // 11:00 UTC de 2 nov = 08:00 BRT de 2 nov.
-    expect(isTodayDateKey("2026-11-02", new Date("2026-11-02T11:00:00Z"))).toBe(true);
+    // 09:00 UTC de 2 nov = 06:00 BRT de 2 nov.
+    expect(isTodayDateKey("2026-11-02", new Date("2026-11-02T09:00:00Z"))).toBe(true);
   });
 });
 

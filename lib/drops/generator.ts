@@ -1,5 +1,5 @@
 import "server-only";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { CATEGORY_THEMES } from "@/lib/categories";
 import { FIXTURE_FACTS, fixturesAllowed } from "@/lib/drops/fixtures";
 import { CONTENT_MAX, TITLE_MAX, generatedDropSchema, type GeneratedDrop } from "@/lib/drops/schema";
@@ -12,7 +12,19 @@ interface GenerateInput {
 }
 
 const MAX_ATTEMPTS = 3;
+// 15s por tentativa × 3 = até 45s, deixando folga nos 60s do /api/cron para Redis + heartbeat.
+export const ATTEMPT_TIMEOUT_MS = 15_000;
 const DEFAULT_MODEL = "gemini-flash-latest";
+
+// Recortes variados evitam que o modelo sempre caia no fato mais clichê da categoria.
+const EDITORIAL_ANGLES = [
+  "um detalhe pouco conhecido por trás de algo presente no dia a dia",
+  "uma descoberta, invenção ou origem acidental e surpreendente",
+  "um recorde, extremo ou fenômeno fora do comum pouco divulgado",
+  "uma conexão inesperada entre épocas, lugares ou áreas diferentes",
+  "um erro, gambiarra ou improviso que acabou fazendo história",
+  "um bastidor curioso ou regra estranha que pouca gente sabe",
+] as const;
 
 // Mesma forma do generatedDropSchema, no formato JSON Schema aceito pelo Gemini.
 const RESPONSE_SCHEMA = {
@@ -25,16 +37,20 @@ const RESPONSE_SCHEMA = {
   propertyOrdering: ["title", "content"],
 };
 
-export function buildPrompt({ category, recentTitles }: GenerateInput): string {
+export function buildPrompt(
+  { category, recentTitles }: GenerateInput,
+  angle: string = EDITORIAL_ANGLES[Math.floor(Math.random() * EDITORIAL_ANGLES.length)],
+): string {
   const categoryName = CATEGORY_THEMES[category].name;
   const avoid = recentTitles.length > 0 ? recentTitles.map((title) => `- ${title}`).join("\n") : "- (nenhum)";
 
   return `Você escreve o "Drop.QI", um app que entrega UMA curiosidade por dia para deixar a pessoa "1% mais inteligente".
 
-Escreva uma curiosidade da categoria "${categoryName}".
+Escreva uma curiosidade da categoria "${categoryName}", priorizando este recorte: ${angle}.
 
 Regras:
 - Fato real, verificável e amplamente documentado. Na dúvida sobre um número ou data, escolha outro fato.
+- Evite curiosidades clichês muito batidas na internet (como mel que não estraga, polvos com três corações, dia em Vênus maior que o ano, altura de Napoleão, guerra dos emus, origem do nome Mario ou do primeiro "bug" de computador). Prefira fatos menos óbvios e igualmente verificáveis.
 - Surpreendente o bastante para a pessoa querer contar para alguém no almoço.
 - Português do Brasil, tom leve e jovem, sem gírias forçadas e sem emojis.
 - "title": manchete de no máximo ${TITLE_MAX} caracteres, sem ponto final.
@@ -53,13 +69,15 @@ export async function generateDrop(input: GenerateInput): Promise<GeneratedDrop>
   const ai = new GoogleGenAI({ apiKey });
   let lastError: unknown;
 
-  // Retenta quando o modelo devolve algo fora dos limites (ex.: conteúdo longo demais).
+  // Retenta em caso de timeout ou resposta fora dos limites (ex.: conteúdo longo demais).
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
       const response = await ai.models.generateContent({
         model: process.env.GEMINI_MODEL || DEFAULT_MODEL,
         contents: buildPrompt(input),
         config: {
+          abortSignal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
           responseMimeType: "application/json",
           responseJsonSchema: RESPONSE_SCHEMA,
           temperature: 1,
@@ -68,6 +86,7 @@ export async function generateDrop(input: GenerateInput): Promise<GeneratedDrop>
       return generatedDropSchema.parse(JSON.parse(response.text ?? ""));
     } catch (error) {
       lastError = error;
+      console.warn(`[gemini] tentativa ${attempt}/${MAX_ATTEMPTS} falhou`, error);
     }
   }
 
