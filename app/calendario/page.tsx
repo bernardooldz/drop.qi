@@ -34,7 +34,7 @@ export default async function CalendarPage() {
         </div>
       ) : (
         <p className="border-4 border-dashed border-ink/40 bg-white/60 p-8 text-center font-display font-bold">
-          O primeiro drop chega às 08:00. Volte depois para começar sua coleção!
+          O primeiro drop chega às 06:00. Volte depois para começar sua coleção!
         </p>
       )}
     </main>

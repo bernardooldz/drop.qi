@@ -10,7 +10,7 @@ const STAR_POINTS = Array.from({ length: 32 }, (_, i) => {
   return `${50 + radius * Math.cos(angle)},${50 + radius * Math.sin(angle)}`;
 }).join(" ");
 
-// Avaliado no cliente: a página é estática (revalidate 24h) e entre 00:00 e 08:00 BRT
+// Avaliado no cliente: a página é estática (revalidate 24h) e entre 00:00 e 06:00 BRT
 // o HTML cacheado do dia anterior não pode exibir "Hoje!" para o drop de ontem.
 export function TodaySticker({ dateKey }: { dateKey: string }) {
   const hydrated = useHydrated();

@@ -21,7 +21,7 @@ export interface CurrentDrop {
   date: DateParts;
 }
 
-// Antes das 8h o drop de hoje ainda não existe: o "atual" é o de ontem.
+// Antes das 6h o drop de hoje ainda não existe: o "atual" é o de ontem.
 export async function getCurrentDrop(today: DateParts): Promise<CurrentDrop | null> {
   const candidates = [today, addDays(today, -1)];
   const drops = await getDropsByDateKeys(candidates.map(toDateKey));
