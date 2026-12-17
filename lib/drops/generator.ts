@@ -14,7 +14,7 @@ interface GenerateInput {
 const MAX_ATTEMPTS = 3;
 // 25s por tentativa × 3 = até 75s, deixando folga nos 90s do /api/cron para Redis + heartbeat.
 export const ATTEMPT_TIMEOUT_MS = 25_000;
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
 // Recortes variados evitam que o modelo sempre caia no fato mais clichê da categoria.
 const EDITORIAL_ANGLES = [
@@ -77,7 +77,6 @@ export async function generateDrop(input: GenerateInput): Promise<GeneratedDrop>
         contents: buildPrompt(input),
         config: {
           abortSignal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
-          thinkingConfig: { thinkingBudget: 0 },
           responseMimeType: "application/json",
           responseJsonSchema: RESPONSE_SCHEMA,
           temperature: 1,
