@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dropIdToDateKey, formatDropDate, isTodayDateKey, todayParts, toDateKey, toDropId } from "@/lib/dates";
+import {
+  addDays,
+  addMonths,
+  compareMonths,
+  dropIdToDateKey,
+  formatDropDate,
+  isTodayDateKey,
+  parseMonthKey,
+  todayParts,
+  toDateKey,
+  toDropId,
+  toMonthKey,
+} from "@/lib/dates";
 
 describe("todayParts", () => {
   it("usa o fuso de Brasília, não o UTC do servidor", () => {
@@ -45,5 +57,28 @@ describe("formatos de data", () => {
 
   it("formata com dia da semana", () => {
     expect(formatDropDate("01-11-2026")).toBe("dom · 01/11/2026");
+  });
+});
+
+describe("helpers de mês", () => {
+  it("formata e faz parse de chaves YYYY-MM válidas", () => {
+    expect(toMonthKey({ year: 2026, month: 1 })).toBe("2026-01");
+    expect(toMonthKey({ year: 2026, month: 11 })).toBe("2026-11");
+    expect(parseMonthKey("2026-11")).toEqual({ year: 2026, month: 11 });
+    expect(parseMonthKey("2026-00")).toBeNull();
+    expect(parseMonthKey("2026-13")).toBeNull();
+    expect(parseMonthKey("2026-1")).toBeNull();
+    expect(parseMonthKey("invalido")).toBeNull();
+  });
+
+  it("soma e subtrai meses virando o ano", () => {
+    expect(addMonths({ year: 2026, month: 12 }, 1)).toEqual({ year: 2027, month: 1 });
+    expect(addMonths({ year: 2027, month: 1 }, -1)).toEqual({ year: 2026, month: 12 });
+  });
+
+  it("compara meses em ordem cronológica", () => {
+    expect(compareMonths({ year: 2026, month: 11 }, { year: 2026, month: 12 })).toBeLessThan(0);
+    expect(compareMonths({ year: 2026, month: 12 }, { year: 2026, month: 12 })).toBe(0);
+    expect(compareMonths({ year: 2027, month: 1 }, { year: 2026, month: 12 })).toBeGreaterThan(0);
   });
 });
