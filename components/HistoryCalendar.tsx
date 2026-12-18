@@ -1,17 +1,41 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CalendarGrid } from "@/components/CalendarGrid";
+import { CalendarNoticeToast } from "@/components/CalendarNoticeToast";
 import { CATEGORY_THEMES } from "@/lib/categories";
-import { daysInMonth, firstWeekdayOfMonth, formatMonthLabel, toDateKey, type DateParts } from "@/lib/dates";
+import {
+  addMonths,
+  compareMonths,
+  daysInMonth,
+  FIRST_CALENDAR_MONTH,
+  firstWeekdayOfMonth,
+  formatMonthLabel,
+  toDateKey,
+  toMonthKey,
+  type DateParts,
+  type MonthParts,
+} from "@/lib/dates";
 import type { DailyDrop } from "@/types/drop";
 
 interface HistoryCalendarProps {
-  // Data do drop atual: define o mês exibido e o dia destacado.
+  // Data do drop atual: define o limite máximo de navegação e o dia destacado no mês atual.
   current: DateParts;
+  // Mês exibido no calendário (padrão: mês de `current`).
+  month?: MonthParts;
   monthDrops: Record<number, DailyDrop>;
 }
 
-export function HistoryCalendar({ current, monthDrops }: HistoryCalendarProps) {
-  const totalDays = daysInMonth(current);
+export function HistoryCalendar({ current, month, monthDrops }: HistoryCalendarProps) {
+  const activeMonth: MonthParts = month ?? { year: current.year, month: current.month };
+  const isCurrentMonth = compareMonths(activeMonth, current) === 0;
+  const totalDays = daysInMonth(activeMonth);
+
+  const prevMonth = addMonths(activeMonth, -1);
+  const nextMonth = addMonths(activeMonth, 1);
+  const canGoPrev = compareMonths(activeMonth, FIRST_CALENDAR_MONTH) > 0;
+  const canGoNext = compareMonths(activeMonth, current) < 0;
+  const prevHref = `/calendario/${toMonthKey(prevMonth)}`;
+  const nextHref = compareMonths(nextMonth, current) === 0 ? "/calendario" : `/calendario/${toMonthKey(nextMonth)}`;
 
   return (
     <section
@@ -22,28 +46,65 @@ export function HistoryCalendar({ current, monthDrops }: HistoryCalendarProps) {
         Seu histórico
       </span>
 
-      {/* Mascote do site espiando por cima da borda do calendário. */}
-      <div className="pointer-events-none absolute -top-18 right-3 w-24 sm:-top-20 sm:right-6 sm:w-28">
-        <div className="motion-safe:animate-breathe">
-          <Image src="/mascots/cerebro/cerebro-05-acenando.png" alt="" width={233} height={190} className="h-auto w-full" />
-        </div>
+      {/* Mascote do site espiando por cima da borda do calendário (reage a avisos de passado/futuro). */}
+      <CalendarNoticeToast />
+
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="history-title" className="font-display text-xl font-bold sm:text-3xl">
+          {formatMonthLabel(activeMonth)}
+        </h2>
+
+        <nav aria-label="Navegar entre meses" className="flex shrink-0 items-center gap-1.5">
+          {canGoPrev ? (
+            <Link
+              href={prevHref}
+              prefetch={false}
+              aria-label={`Mês anterior: ${formatMonthLabel(prevMonth)}`}
+              className="btn-brutal-sm inline-flex size-9 items-center justify-center bg-cream text-ink sm:size-10"
+            >
+              <ChevronLeft aria-hidden className="size-5" strokeWidth={2.75} />
+            </Link>
+          ) : (
+            <span
+              aria-disabled="true"
+              aria-label="Início do histórico"
+              className="inline-flex size-9 cursor-not-allowed items-center justify-center border-[3px] border-ink/25 bg-cream/50 text-ink/25 sm:size-10"
+            >
+              <ChevronLeft aria-hidden className="size-5" strokeWidth={2.75} />
+            </span>
+          )}
+
+          {canGoNext ? (
+            <Link
+              href={nextHref}
+              aria-label={`Próximo mês: ${formatMonthLabel(nextMonth)}`}
+              className="btn-brutal-sm inline-flex size-9 items-center justify-center bg-cream text-ink sm:size-10"
+            >
+              <ChevronRight aria-hidden className="size-5" strokeWidth={2.75} />
+            </Link>
+          ) : (
+            <span
+              aria-disabled="true"
+              aria-label="Mês atual"
+              className="inline-flex size-9 cursor-not-allowed items-center justify-center border-[3px] border-ink/25 bg-cream/50 text-ink/25 sm:size-10"
+            >
+              <ChevronRight aria-hidden className="size-5" strokeWidth={2.75} />
+            </span>
+          )}
+        </nav>
       </div>
 
-      <h2 id="history-title" className="font-display text-2xl font-bold sm:text-3xl">
-        {formatMonthLabel(current)}
-      </h2>
-
       <CalendarGrid
-        leadingBlanks={firstWeekdayOfMonth(current)}
+        leadingBlanks={firstWeekdayOfMonth(activeMonth)}
         totalDays={totalDays}
         days={Array.from({ length: totalDays }, (_, i) => {
-          const date = { ...current, day: i + 1 };
+          const date = { ...activeMonth, day: i + 1 };
           return {
             day: date.day,
             dateKey: toDateKey(date),
             drop: monthDrops[date.day],
-            isCurrent: date.day === current.day,
-            isFuture: date.day > current.day,
+            isCurrent: isCurrentMonth && date.day === current.day,
+            isFuture: isCurrentMonth && date.day > current.day,
           };
         })}
       />
