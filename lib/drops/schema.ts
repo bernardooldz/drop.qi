@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CATEGORY_THEMES } from "@/lib/categories";
 import { toDropId, type DateParts } from "@/lib/dates";
 import { ALL_CATEGORIES } from "@/lib/drops/pick-category";
+import type { SeasonalEvent } from "@/lib/events";
 import type { DailyDrop, DropCategory } from "@/types/drop";
 
 // Limites do produto: título curto de manchete e conteúdo de no máximo 300 caracteres.
@@ -24,10 +25,16 @@ export const dailyDropSchema = z.object({
   themeColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   title: z.string(),
   content: z.string(),
+  eventId: z.string().min(1).max(40).optional(),
 });
 
-export function buildDailyDrop(date: DateParts, categoryId: DropCategory, generated: GeneratedDrop): DailyDrop {
-  const theme = CATEGORY_THEMES[categoryId];
+export function buildDailyDrop(
+  date: DateParts,
+  categoryId: DropCategory,
+  generated: GeneratedDrop,
+  event?: SeasonalEvent | null,
+): DailyDrop {
+  const theme = event ?? CATEGORY_THEMES[categoryId];
   return {
     id: toDropId(date),
     categoryId,
@@ -35,5 +42,6 @@ export function buildDailyDrop(date: DateParts, categoryId: DropCategory, genera
     themeColor: theme.color,
     title: generated.title,
     content: generated.content,
+    ...(event ? { eventId: event.id } : {}),
   };
 }

@@ -1,24 +1,26 @@
 import { DropCard } from "@/components/DropCard";
 import { MascotSlot } from "@/components/MascotSlot";
+import { SeasonalEffect } from "@/components/SeasonalEffect";
 import { SpeechBubble } from "@/components/SpeechBubble";
 import { ReactionProvider } from "@/components/StageReaction";
-import { CATEGORY_THEMES } from "@/lib/categories";
+import { resolveDropTheme } from "@/lib/events";
 import type { DailyDrop } from "@/types/drop";
 
 interface DropStageProps {
   drop: DailyDrop;
 }
 
-// Card da curiosidade com os mascotes, o balão de fala e formas decorativas da categoria.
+// Card da curiosidade com os mascotes, o balão de fala e formas decorativas da categoria ou evento.
 export function DropStage({ drop }: DropStageProps) {
-  const theme = CATEGORY_THEMES[drop.categoryId];
+  const theme = resolveDropTheme(drop);
   const [leftMascot, rightMascot] = theme.mascots;
 
   return (
     <ReactionProvider>
+      {theme.effect && <SeasonalEffect effect={theme.effect} />}
       {/* Mobile: mascotes "espiam" por cima do card. Desktop: ficam nas laterais. */}
       <div className="relative mt-20 w-full max-w-xl lg:mt-0">
-        <DecorShapes color={theme.color} />
+        <DecorShapes color={theme.color} symbol={theme.decorSymbol} />
 
         <MascotSlot
           mascot={leftMascot}
@@ -50,7 +52,7 @@ export function DropStage({ drop }: DropStageProps) {
   );
 }
 
-function DecorShapes({ color }: { color: string }) {
+function DecorShapes({ color, symbol = "✦" }: { color: string; symbol?: string }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 hidden lg:block">
       <div
@@ -61,7 +63,9 @@ function DecorShapes({ color }: { color: string }) {
         style={{ backgroundColor: color }}
         className="absolute -right-32 -bottom-8 size-10 rotate-12 border-4 border-ink motion-safe:animate-drift [animation-delay:-3s]"
       />
-      <div className="absolute -top-12 left-1/3 font-display text-4xl text-ink motion-safe:animate-spin-slow">✦</div>
+      <div className="absolute -top-12 left-1/3 font-display text-4xl text-ink motion-safe:animate-spin-slow">
+        {symbol}
+      </div>
     </div>
   );
 }

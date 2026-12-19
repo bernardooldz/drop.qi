@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { todayParts } from "@/lib/dates";
 import { getCurrentDrop } from "@/lib/drops/queries";
+import { resolveDropTheme } from "@/lib/events";
 import { SITE_NAME, SITE_TAGLINE, THEME_COLOR } from "@/lib/site";
 
 // Imagem que aparece ao compartilhar o link (WhatsApp, X, LinkedIn...). Usa o drop atual
@@ -22,6 +23,7 @@ export default async function OpenGraphImage() {
     fromRoot("public/logo/drop-qi-simbolo.png"),
   ]);
   const symbolSrc = `data:image/png;base64,${symbol.toString("base64")}`;
+  const theme = current ? resolveDropTheme(current.drop) : null;
 
   return new ImageResponse(
     (
@@ -43,6 +45,7 @@ export default async function OpenGraphImage() {
         {current ? (
           <div
             style={{
+              position: "relative",
               width: 780,
               display: "flex",
               flexDirection: "column",
@@ -53,6 +56,20 @@ export default async function OpenGraphImage() {
               transform: "rotate(-1.5deg)",
             }}
           >
+            {theme?.tapeColor && (
+              <div
+                style={{
+                  position: "absolute",
+                  top: -22,
+                  left: 310,
+                  width: 160,
+                  height: 40,
+                  backgroundColor: theme.tapeColor,
+                  border: "4px solid #000",
+                  transform: "rotate(-3deg)",
+                }}
+              />
+            )}
             <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
               <div
                 style={{
@@ -80,7 +97,7 @@ export default async function OpenGraphImage() {
                   transform: "rotate(-2deg)",
                 }}
               >
-                Você sabia?
+                {theme?.kicker ?? "Você sabia?"}
               </div>
             </div>
             <div style={{ display: "flex", marginTop: 28, fontSize: 64, fontWeight: 700, lineHeight: 1.08, letterSpacing: -1.5 }}>

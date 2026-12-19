@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Trash2 } from "lucide-react";
-import { CATEGORY_THEMES } from "@/lib/categories";
+import { resolveDropTheme } from "@/lib/events";
 import { useHydrated } from "@/lib/local-store";
 import { useVault } from "@/lib/vault";
 
@@ -37,7 +37,7 @@ export function VaultList() {
   return (
     <ul className="grid gap-8 sm:grid-cols-2">
       {vault.drops.map((drop, i) => {
-        const Icon = CATEGORY_THEMES[drop.categoryId].icon;
+        const Icon = resolveDropTheme(drop).icon;
         return (
           <li
             key={drop.id}

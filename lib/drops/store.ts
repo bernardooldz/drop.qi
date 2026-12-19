@@ -2,7 +2,8 @@ import "server-only";
 import { Redis } from "@upstash/redis";
 import { addDays, toDateKey, todayParts, type DateParts } from "@/lib/dates";
 import { dailyDropSchema, buildDailyDrop } from "@/lib/drops/schema";
-import { FIXTURE_FACTS, fixtureCategoryFor, fixturesAllowed } from "@/lib/drops/fixtures";
+import { EVENT_FIXTURE_FACTS, FIXTURE_FACTS, fixtureCategoryFor, fixturesAllowed } from "@/lib/drops/fixtures";
+import { getActiveEvent } from "@/lib/events";
 import type { DailyDrop } from "@/types/drop";
 
 export interface DropStore {
@@ -36,19 +37,20 @@ class UpstashDropStore implements DropStore {
   }
 }
 
-// Sem chaves (dev ou DROPQI_USE_FIXTURES): memória do processo, semeada com fatos de exemplo até ontem.
+// Sem chaves (dev ou DROPQI_USE_FIXTURES): memória do processo, semeada com fatos de exemplo até hoje.
 class MemoryDropStore implements DropStore {
   private readonly drops = new Map<string, DailyDrop>();
 
   constructor() {
     const today = todayParts();
-    for (let offset = 1; offset <= 40; offset++) {
-      // Alguns buracos para exercitar o estado "sem drop" no calendário.
-      if (offset % 9 === 0) continue;
+    for (let offset = 0; offset <= 40; offset++) {
+      // Alguns buracos no histórico para exercitar o estado "sem drop" no calendário (nunca no dia atual).
+      if (offset > 0 && offset % 9 === 0) continue;
       const date = addDays(today, -offset);
       const category = fixtureCategoryFor(date.day);
-      const facts = FIXTURE_FACTS[category];
-      this.drops.set(redisKey(date), buildDailyDrop(date, category, facts[date.day % facts.length]));
+      const event = getActiveEvent(date);
+      const facts = event ? EVENT_FIXTURE_FACTS[event.id] : FIXTURE_FACTS[category];
+      this.drops.set(redisKey(date), buildDailyDrop(date, category, facts[date.day % facts.length], event));
     }
   }
 
@@ -68,7 +70,8 @@ class MemoryDropStore implements DropStore {
 const globalForStore = globalThis as unknown as { memoryDropStore?: MemoryDropStore };
 
 export function getDropStore(): DropStore {
-  if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
+  const forceFixtures = process.env.NODE_ENV !== "production" && process.env.DROPQI_USE_FIXTURES === "1";
+  if (!forceFixtures && process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
     return new UpstashDropStore(Redis.fromEnv());
   }
   if (!fixturesAllowed()) {

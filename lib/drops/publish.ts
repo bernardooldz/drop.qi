@@ -4,6 +4,7 @@ import { generateDrop } from "@/lib/drops/generator";
 import { pickCategory } from "@/lib/drops/pick-category";
 import { buildDailyDrop } from "@/lib/drops/schema";
 import { getDropStore } from "@/lib/drops/store";
+import { getActiveEvent } from "@/lib/events";
 import type { DailyDrop } from "@/types/drop";
 
 const LOOKBACK_DAYS = 30;
@@ -23,8 +24,9 @@ export async function publishTodayDrop(now: Date = new Date()): Promise<PublishR
 
   const recent = past.filter((drop): drop is DailyDrop => drop !== null);
   const category = pickCategory(recent.slice(0, CATEGORY_COOLDOWN).map((drop) => drop.categoryId));
-  const generated = await generateDrop({ category, recentTitles: recent.map((drop) => drop.title) });
-  const drop = buildDailyDrop(today, category, generated);
+  const event = getActiveEvent(today);
+  const generated = await generateDrop({ category, event, recentTitles: recent.map((drop) => drop.title) });
+  const drop = buildDailyDrop(today, category, generated, event);
 
   // Duas execuções concorrentes: só a primeira grava; a outra devolve o que ficou salvo.
   if (await store.saveIfAbsent(today, drop)) return { status: "created", drop };

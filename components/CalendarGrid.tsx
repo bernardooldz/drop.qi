@@ -1,11 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { Lock, X } from "lucide-react";
 import { DropCard } from "@/components/DropCard";
-import { CATEGORY_THEMES } from "@/lib/categories";
+import { SeasonalEffect } from "@/components/SeasonalEffect";
 import { formatDropDate } from "@/lib/dates";
+import { resolveDropTheme } from "@/lib/events";
 import { useHydrated } from "@/lib/local-store";
 import { useVisits } from "@/lib/visits";
 import type { DailyDrop } from "@/types/drop";
@@ -114,26 +115,30 @@ export function CalendarGrid({ leadingBlanks, totalDays, days }: CalendarGridPro
 }
 
 function DropModalContent({ drop, onClose }: { drop: DailyDrop; onClose: () => void }) {
-  const peeker = CATEGORY_THEMES[drop.categoryId].mascots[0].poses?.idle;
+  const theme = resolveDropTheme(drop);
+  const peeker = theme.mascots[0].poses?.idle;
 
   return (
-    <div className="relative pt-20 motion-safe:animate-drop-in">
-      {peeker && (
-        <div className="pointer-events-none absolute left-6 top-1 aspect-[3/4] w-20 motion-safe:animate-float">
-          <Image src={peeker} alt="" fill sizes="80px" className="object-contain" />
-        </div>
-      )}
-      <button
-        type="button"
-        onClick={onClose}
-        autoFocus
-        className="btn-brutal-sm absolute right-1 top-8 inline-flex items-center gap-1 bg-white px-2 py-1 font-display text-sm font-bold uppercase"
-      >
-        <X aria-hidden className="size-4" strokeWidth={3} />
-        Fechar
-      </button>
-      <DropCard drop={drop} showTodayBadge={false} headingLevel="h2" />
-    </div>
+    <>
+      {theme.effect && <SeasonalEffect effect={theme.effect} />}
+      <div className="relative pt-20 motion-safe:animate-drop-in">
+        {peeker && (
+          <div className="pointer-events-none absolute left-6 top-1 aspect-[3/4] w-20 motion-safe:animate-float">
+            <Image src={peeker} alt="" fill sizes="80px" className="object-contain" />
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={onClose}
+          autoFocus
+          className="btn-brutal-sm absolute right-1 top-8 inline-flex items-center gap-1 bg-white px-2 py-1 font-display text-sm font-bold uppercase"
+        >
+          <X aria-hidden className="size-4" strokeWidth={3} />
+          Fechar
+        </button>
+        <DropCard drop={drop} showTodayBadge={false} headingLevel="h2" />
+      </div>
+    </>
   );
 }
 
@@ -178,8 +183,17 @@ function CalendarDay({ day, drop, state, onOpen }: CalendarDayProps) {
     );
   }
 
-  const Icon = CATEGORY_THEMES[drop.categoryId].icon;
+  const theme = resolveDropTheme(drop);
+  const Icon = theme.icon;
+  const tile = theme.calendarTile;
   const label = formatDropDate(drop.id);
+  const tileStyle: CSSProperties = tile
+    ? ({
+        backgroundColor: drop.themeColor,
+        backgroundImage: tile.backgroundImage,
+        "--event-glow": tile.glowColor,
+      } as CSSProperties)
+    : { backgroundColor: drop.themeColor };
 
   if (state === "missed") {
     return (
@@ -208,11 +222,19 @@ function CalendarDay({ day, drop, state, onOpen }: CalendarDayProps) {
         onClick={() => onOpen(drop)}
         aria-label={`${label}, drop atual: ${drop.categoryName}. Abrir drop`}
         aria-current="date"
-        style={{ backgroundColor: drop.themeColor }}
-        className={`relative z-10 flex aspect-square flex-col items-center justify-center border-4 border-ink shadow-brutal-sm motion-safe:animate-breathe ${PRESSABLE}`}
+        style={tileStyle}
+        className={`relative z-10 flex aspect-square flex-col items-center justify-center border-4 border-ink ${
+          tile ? "calendar-event-glow" : "shadow-brutal-sm motion-safe:animate-breathe"
+        } ${PRESSABLE}`}
       >
-        <span className="mt-1 font-display text-base font-bold leading-none sm:mt-0 sm:text-xl">{day}</span>
-        <Icon aria-hidden className="mt-0.5 hidden size-4 sm:block" strokeWidth={2.5} />
+        <span
+          className={`mt-1 flex flex-col items-center justify-center sm:mt-0 ${
+            tile ? "rounded-sm border-2 border-ink bg-white/95 px-1.5 py-0.5" : ""
+          }`}
+        >
+          <span className="font-display text-base font-bold leading-none sm:text-xl">{day}</span>
+          <Icon aria-hidden className="mt-0.5 hidden size-4 sm:block" strokeWidth={2.5} />
+        </span>
         <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 -rotate-6 whitespace-nowrap border-2 border-ink bg-category-history px-1 font-display text-[8px] font-bold uppercase leading-tight sm:-top-3 sm:text-[10px]">
           Hoje
         </span>
@@ -227,13 +249,29 @@ function CalendarDay({ day, drop, state, onOpen }: CalendarDayProps) {
       type="button"
       onClick={() => onOpen(drop)}
       aria-label={`${label}: ${drop.categoryName}${isArchive ? ", antes da sua primeira visita" : ""}. Abrir drop`}
-      style={{ backgroundColor: drop.themeColor, rotate: tilt }}
-      className={`relative aspect-square border-2 border-ink shadow-[2px_2px_0_0_rgba(0,0,0,1)] ${PRESSABLE} ${
-        isArchive ? "opacity-45 hover:opacity-100" : ""
-      }`}
+      style={{ ...tileStyle, rotate: tilt }}
+      className={`relative aspect-square border-2 border-ink ${
+        tile ? "z-[1] calendar-event-glow" : "shadow-[2px_2px_0_0_rgba(0,0,0,1)]"
+      } ${PRESSABLE} ${isArchive ? "opacity-45 hover:opacity-100" : ""}`}
     >
-      <span className={NUMBER}>{day}</span>
-      <Icon aria-hidden className="absolute bottom-1 right-1 size-3 sm:bottom-1.5 sm:right-1.5 sm:size-4" strokeWidth={2.5} />
+      <span
+        className={
+          tile
+            ? "absolute left-1 top-1 border border-ink bg-white/95 px-1 font-display text-[11px] font-bold leading-tight sm:left-1.5 sm:top-1.5 sm:text-xs"
+            : NUMBER
+        }
+      >
+        {day}
+      </span>
+      <Icon
+        aria-hidden
+        className={
+          tile
+            ? "absolute bottom-1 right-1 size-4 border border-ink bg-white/95 p-0.5 sm:bottom-1.5 sm:right-1.5 sm:size-5"
+            : "absolute bottom-1 right-1 size-3 sm:bottom-1.5 sm:right-1.5 sm:size-4"
+        }
+        strokeWidth={2.5}
+      />
     </button>
   );
 }
