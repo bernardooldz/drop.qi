@@ -14,6 +14,7 @@ export interface DateParts extends MonthParts {
 export const FIRST_CALENDAR_MONTH: MonthParts = { year: 2026, month: 11 };
 
 const MONTH_KEY_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
+const DATE_KEY_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 const dateKeyFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: TIME_ZONE,
@@ -22,8 +23,13 @@ const dateKeyFormatter = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
-export function todayParts(now: Date = new Date()): DateParts {
-  return parseDateKey(dateKeyFormatter.format(now));
+export function todayParts(now?: Date): DateParts {
+  // Permite simular outra data em desenvolvimento local (ex.: DROPQI_DEV_DATE=2026-12-24).
+  if (!now && process.env.NODE_ENV !== "production") {
+    const override = process.env.DROPQI_DEV_DATE?.trim();
+    if (override && DATE_KEY_RE.test(override)) return parseDateKey(override);
+  }
+  return parseDateKey(dateKeyFormatter.format(now ?? new Date()));
 }
 
 export function isTodayDateKey(dateKey: string, now: Date = new Date()): boolean {

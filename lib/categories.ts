@@ -11,14 +11,15 @@ export interface Mascot {
   flippedPoses?: readonly MascotPose[];
 }
 
-// Todos os personagens seguem o padrão <pasta>/<pasta>-0N-<pose>.png.
-function mascot(
+// Todos os personagens seguem o padrão <pasta>/<nome>-0N-<pose>.png (suporta subpastas como "eventos/rena").
+export function mascot(
   name: string,
   folder: string,
   actionSlug: string,
   flippedPoses?: readonly MascotPose[],
 ): Mascot {
-  const base = `/mascots/${folder}/${folder}`;
+  const slug = folder.split("/").pop() ?? folder;
+  const base = `/mascots/${folder}/${slug}`;
   return {
     name,
     poses: {
@@ -31,16 +32,31 @@ function mascot(
   };
 }
 
-interface CategoryTheme {
+export type SeasonalEffectType = "snow" | "fireworks";
+
+export interface CalendarTileTheme {
+  // Padrão de fundo festivo do dia no calendário.
+  backgroundImage: string;
+  // Cor do brilho externo ("glow") ao redor do card no calendário.
+  glowColor: string;
+}
+
+export interface DropTheme {
   name: string;
   color: string;
   icon: LucideIcon;
   // Fala do mascote no balão ao lado do card.
   catchphrase: string;
   mascots: [Mascot, Mascot];
+  // Personalizações opcionais usadas por eventos sazonais no card/palco/calendário/OG.
+  kicker?: string;
+  decorSymbol?: string;
+  tapeColor?: string;
+  calendarTile?: CalendarTileTheme;
+  effect?: SeasonalEffectType;
 }
 
-export const CATEGORY_THEMES: Record<DropCategory, CategoryTheme> = {
+export const CATEGORY_THEMES: Record<DropCategory, DropTheme> = {
   science: {
     name: "Ciência & Espaço",
     color: "#00e5ff",

@@ -1,12 +1,15 @@
 import "server-only";
 import { GoogleGenAI } from "@google/genai";
 import { CATEGORY_THEMES } from "@/lib/categories";
-import { FIXTURE_FACTS, fixturesAllowed } from "@/lib/drops/fixtures";
+import { EVENT_FIXTURE_FACTS, FIXTURE_FACTS, fixturesAllowed } from "@/lib/drops/fixtures";
 import { CONTENT_MAX, TITLE_MAX, generatedDropSchema, type GeneratedDrop } from "@/lib/drops/schema";
+import type { SeasonalEvent } from "@/lib/events";
 import type { DropCategory } from "@/types/drop";
 
 interface GenerateInput {
   category: DropCategory;
+  // Quando ativo, o prompt gera curiosidades puramente sobre o evento sazonal.
+  event?: SeasonalEvent | null;
   // Evita a IA repetir assuntos recentes.
   recentTitles: string[];
 }
@@ -38,19 +41,26 @@ const RESPONSE_SCHEMA = {
 };
 
 export function buildPrompt(
-  { category, recentTitles }: GenerateInput,
+  { category, event, recentTitles }: GenerateInput,
   angle: string = EDITORIAL_ANGLES[Math.floor(Math.random() * EDITORIAL_ANGLES.length)],
 ): string {
-  const categoryName = CATEGORY_THEMES[category].name;
   const avoid = recentTitles.length > 0 ? recentTitles.map((title) => `- ${title}`).join("\n") : "- (nenhum)";
+
+  const topicInstruction = event
+    ? `Estamos no evento "${event.name}". Escreva uma curiosidade puramente sobre ${event.promptTopic}, priorizando este recorte: ${angle}.`
+    : `Escreva uma curiosidade da categoria "${CATEGORY_THEMES[category].name}", priorizando este recorte: ${angle}.`;
+
+  const clicheRule = event
+    ? `Evite curiosidades clichês muito batidas sobre o tema (${event.promptAvoidCliches}). Prefira fatos menos óbvios e igualmente verificáveis.`
+    : `Evite curiosidades clichês muito batidas na internet (como mel que não estraga, polvos com três corações, dia em Vênus maior que o ano, altura de Napoleão, guerra dos emus, origem do nome Mario ou do primeiro "bug" de computador). Prefira fatos menos óbvios e igualmente verificáveis.`;
 
   return `Você escreve o "Drop.QI", um app que entrega UMA curiosidade por dia para deixar a pessoa "1% mais inteligente".
 
-Escreva uma curiosidade da categoria "${categoryName}", priorizando este recorte: ${angle}.
+${topicInstruction}
 
 Regras:
 - Fato real, verificável e amplamente documentado. Na dúvida sobre um número ou data, escolha outro fato.
-- Evite curiosidades clichês muito batidas na internet (como mel que não estraga, polvos com três corações, dia em Vênus maior que o ano, altura de Napoleão, guerra dos emus, origem do nome Mario ou do primeiro "bug" de computador). Prefira fatos menos óbvios e igualmente verificáveis.
+- ${clicheRule}
 - Surpreendente o bastante para a pessoa querer contar para alguém no almoço.
 - Português do Brasil, tom leve e jovem, sem gírias forçadas e sem emojis.
 - "title": manchete de no máximo ${TITLE_MAX} caracteres, sem ponto final.
@@ -92,7 +102,7 @@ export async function generateDrop(input: GenerateInput): Promise<GeneratedDrop>
   throw new Error(`Gemini falhou após ${MAX_ATTEMPTS} tentativas`, { cause: lastError });
 }
 
-function fixtureDrop({ category, recentTitles }: GenerateInput): GeneratedDrop {
-  const facts = FIXTURE_FACTS[category];
+function fixtureDrop({ category, event, recentTitles }: GenerateInput): GeneratedDrop {
+  const facts = event ? EVENT_FIXTURE_FACTS[event.id] : FIXTURE_FACTS[category];
   return facts.find((fact) => !recentTitles.includes(fact.title)) ?? facts[0];
 }

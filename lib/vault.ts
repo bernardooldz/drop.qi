@@ -17,7 +17,8 @@ function isDailyDrop(value: unknown): value is DailyDrop {
     typeof drop.themeColor === "string" &&
     /^#[0-9a-fA-F]{6}$/.test(drop.themeColor) &&
     typeof drop.title === "string" &&
-    typeof drop.content === "string"
+    typeof drop.content === "string" &&
+    (drop.eventId === undefined || typeof drop.eventId === "string")
   );
 }
 
