@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CalendarGrid } from "@/components/CalendarGrid";
 import { CalendarNoticeToast } from "@/components/CalendarNoticeToast";
 import { CATEGORY_THEMES } from "@/lib/categories";
+import { getSeasonalEvent, type SeasonalEvent } from "@/lib/events";
 import {
   addMonths,
   compareMonths,
@@ -36,6 +37,14 @@ export function HistoryCalendar({ current, month, monthDrops }: HistoryCalendarP
   const canGoNext = compareMonths(activeMonth, current) < 0;
   const prevHref = `/calendario/${toMonthKey(prevMonth)}`;
   const nextHref = compareMonths(nextMonth, current) === 0 ? "/calendario" : `/calendario/${toMonthKey(nextMonth)}`;
+  const monthEvents = Array.from(
+    new Map(
+      Object.values(monthDrops)
+        .map((drop) => getSeasonalEvent(drop.eventId))
+        .filter((event): event is SeasonalEvent => event !== null)
+        .map((event) => [event.id, event]),
+    ).values(),
+  );
 
   return (
     <section
@@ -120,6 +129,19 @@ export function HistoryCalendar({ current, month, monthDrops }: HistoryCalendarP
             >
               <Icon aria-hidden className="size-3.5" strokeWidth={2.5} />
               {theme.name}
+            </li>
+          );
+        })}
+        {monthEvents.map((event) => {
+          const Icon = event.icon;
+          return (
+            <li
+              key={`event-${event.id}`}
+              style={{ backgroundColor: event.color }}
+              className="inline-flex items-center gap-1 border-2 border-ink px-2 py-0.5"
+            >
+              <Icon aria-hidden className="size-3.5" strokeWidth={2.5} />
+              {event.name}
             </li>
           );
         })}

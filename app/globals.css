@@ -25,4 +25,33 @@
       active:translate-x-[3px] active:translate-y-[3px] active:shadow-none
       focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-ink;
   }
+
+  /* Brilho externo para dias de eventos sazonais no calendário. */
+  .calendar-event-glow {
+    box-shadow:
+      2px 2px 0 0 #000,
+      0 0 12px 2px var(--event-glow, rgba(255, 215, 64, 0.8));
+  }
+}
+
+@keyframes calendar-event-glow {
+  0%,
+  100% {
+    box-shadow:
+      2px 2px 0 0 #000,
+      0 0 10px 2px var(--event-glow, rgba(255, 215, 64, 0.8)),
+      0 0 20px 4px color-mix(in srgb, var(--event-glow, rgba(255, 215, 64, 0.8)) 45%, transparent);
+  }
+  50% {
+    box-shadow:
+      2px 2px 0 0 #000,
+      0 0 16px 4px var(--event-glow, rgba(255, 215, 64, 0.8)),
+      0 0 28px 6px color-mix(in srgb, var(--event-glow, rgba(255, 215, 64, 0.8)) 65%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .calendar-event-glow {
+    animation: calendar-event-glow 2.4s ease-in-out infinite;
+  }
 }

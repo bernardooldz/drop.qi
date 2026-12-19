@@ -2,8 +2,8 @@ import { Clock, Sparkles, type LucideIcon } from "lucide-react";
 import { SaveButton } from "@/components/SaveButton";
 import { ShareButton } from "@/components/ShareButton";
 import { TodaySticker } from "@/components/TodaySticker";
-import { CATEGORY_THEMES } from "@/lib/categories";
 import { dropIdToDateKey, formatDropDate } from "@/lib/dates";
+import { resolveDropTheme } from "@/lib/events";
 import type { DailyDrop } from "@/types/drop";
 
 interface DropCardProps {
@@ -16,26 +16,30 @@ interface DropCardProps {
 
 export function DropCard({ drop, showTodayBadge = true, headingLevel = "h1" }: DropCardProps) {
   const Heading = headingLevel;
-  const CategoryIcon = CATEGORY_THEMES[drop.categoryId].icon;
+  const theme = resolveDropTheme(drop);
+  const ThemeIcon = theme.icon;
 
   return (
     <article
-      // Cor vem do dado em runtime (HEX da categoria), por isso inline e não classe.
+      // Cor vem do dado em runtime (HEX da categoria ou evento), por isso inline e não classe.
       style={{ backgroundColor: drop.themeColor }}
       className="relative w-full border-4 border-ink p-6 pt-8 shadow-brutal-lg sm:-rotate-1 sm:p-8 sm:pt-10"
     >
-      <CardTexture Icon={CategoryIcon} />
+      <CardTexture Icon={ThemeIcon} />
 
-      {/* Fita adesiva "segurando" o card. */}
+      {/* Fita adesiva "segurando" o card. Em eventos sazonais, ganha cor temática. */}
       <div
         aria-hidden
-        className="absolute -top-4 left-1/2 h-8 w-28 -translate-x-1/2 rotate-[-4deg] border-2 border-ink/15 bg-white/70"
+        style={theme.tapeColor ? { backgroundColor: theme.tapeColor } : undefined}
+        className={`absolute -top-4 left-1/2 h-8 w-28 -translate-x-1/2 rotate-[-4deg] border-2 ${
+          theme.tapeColor ? "border-ink" : "border-ink/15 bg-white/70"
+        }`}
       />
       {showTodayBadge && <TodaySticker dateKey={dropIdToDateKey(drop.id)} />}
 
       <div className="relative flex flex-wrap items-center justify-between gap-3">
         <span className="inline-flex items-center gap-1.5 border-[3px] border-ink bg-white px-3 py-1 font-display text-xs font-bold uppercase tracking-wide shadow-brutal-sm">
-          <CategoryIcon aria-hidden className="size-4" strokeWidth={2.5} />
+          <ThemeIcon aria-hidden className="size-4" strokeWidth={2.5} />
           {drop.categoryName}
         </span>
         <time className="font-display text-sm font-bold capitalize">{formatDropDate(drop.id)}</time>
@@ -44,7 +48,7 @@ export function DropCard({ drop, showTodayBadge = true, headingLevel = "h1" }: D
       <div className="relative mt-7 flex items-center justify-between gap-3">
         <p className="inline-flex -rotate-2 items-center gap-1.5 bg-ink px-2 py-1 font-display text-[11px] font-bold uppercase tracking-[0.2em] text-cream">
           <Sparkles aria-hidden className="size-3.5" strokeWidth={2.5} />
-          Você sabia?
+          {theme.kicker ?? "Você sabia?"}
         </p>
         <span className="inline-flex items-center gap-1 font-display text-xs font-bold uppercase tracking-wider">
           <Clock aria-hidden className="size-4" strokeWidth={2.5} />
