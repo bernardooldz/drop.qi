@@ -37,10 +37,19 @@ export async function pingCronHeartbeat(
 
 function formatErrorSummary(error: unknown): string {
   if (error instanceof Error) {
-    return error.message.slice(0, MAX_SUMMARY_LENGTH) || error.name;
+    return sanitizeSummary(error.message) || error.name;
   }
   if (typeof error === "string" && error.trim()) {
-    return error.trim().slice(0, MAX_SUMMARY_LENGTH);
+    return sanitizeSummary(error);
   }
   return "Erro desconhecido ao publicar o drop do dia";
+}
+
+// Evita vazar URLs internas (ex.: Upstash) ou tokens em mensagens de erro enviadas a serviço externo.
+function sanitizeSummary(text: string): string {
+  return text
+    .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, "Bearer [redacted]")
+    .replace(/https?:\/\/[^\s"'<>]+/gi, "[url]")
+    .trim()
+    .slice(0, MAX_SUMMARY_LENGTH);
 }

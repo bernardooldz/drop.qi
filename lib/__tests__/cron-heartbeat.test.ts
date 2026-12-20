@@ -58,6 +58,19 @@ describe("pingCronHeartbeat", () => {
     expect(init.body).toBe("Gemini timeout");
   });
 
+  it("remove URLs e tokens Bearer da mensagem de erro antes de enviar ao heartbeat", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("OK", { status: 200 }));
+
+    await pingCronHeartbeat(
+      { ok: false, error: new Error("Falha em https://segredo.upstash.io/get?token=abc com Bearer tok_12345") },
+      "https://hc-ping.com/abc-123",
+      fetchMock,
+    );
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.body).toBe("Falha em [url] com Bearer [redacted]");
+  });
+
   it("nunca propaga erro se o serviço de heartbeat falhar ou retornar status 5xx", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const failingFetch = vi.fn().mockRejectedValue(new Error("network down"));

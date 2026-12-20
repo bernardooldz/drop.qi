@@ -33,13 +33,17 @@ export default async function CalendarMonthPage({ params }: CalendarMonthPagePro
   const requestedMonth = parseMonthKey(monthParam);
   if (!requestedMonth) notFound();
 
-  const current = await getCurrentDrop(todayParts());
+  // Valida limites puros em memória antes de consultar cache/Redis (evita trabalho em varredura de meses arbitrários).
+  const today = todayParts();
+  if (compareMonths(requestedMonth, FIRST_CALENDAR_MONTH) < 0) redirect("/calendario?aviso=passado");
+  if (compareMonths(requestedMonth, today) > 0) redirect("/calendario?aviso=futuro");
+
+  const current = await getCurrentDrop(today);
   if (!current) redirect("/calendario");
 
   const monthDiff = compareMonths(requestedMonth, current.date);
   if (monthDiff > 0) redirect("/calendario?aviso=futuro");
   if (monthDiff === 0) redirect("/calendario");
-  if (compareMonths(requestedMonth, FIRST_CALENDAR_MONTH) < 0) redirect("/calendario?aviso=passado");
 
   const monthDrops = await getPastMonthDrops(requestedMonth);
 
