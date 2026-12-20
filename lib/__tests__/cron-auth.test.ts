@@ -16,5 +16,6 @@ describe("isCronAuthorized", () => {
     expect(isCronAuthorized(null, undefined, "development")).toBe(true);
     expect(isCronAuthorized(null, undefined, "production")).toBe(false);
     expect(isCronAuthorized("Bearer qualquer", "", "production")).toBe(false);
+    expect(isCronAuthorized("Bearer    ", "   ", "production")).toBe(false);
   });
 });
