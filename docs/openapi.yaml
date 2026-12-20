@@ -1,0 +1,179 @@
+openapi: 3.1.0
+info:
+  title: Drop.QI API
+  version: 0.1.0
+  summary: Contrato formal da API interna do Drop.QI.
+  description: |
+    Documentação formal do endpoint interno `/api/cron` responsável por gerar e publicar
+    a curiosidade diária do **Drop.QI** no fuso horário `America/Sao_Paulo`.
+
+    > **Nota de segurança:** esta especificação é mantida exclusivamente como documentação
+    > estática no repositório (`docs/openapi.yaml`). Nenhuma interface Swagger UI é exposta
+    > em produção.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: https://drop-qi.vercel.app
+    description: Produção (Vercel)
+  - url: http://localhost:3000
+    description: Desenvolvimento local (modo fixtures sem chaves)
+tags:
+  - name: Cron
+    description: Publicação automatizada do drop diário via Vercel Cron.
+paths:
+  /api/cron:
+    get:
+      tags:
+        - Cron
+      operationId: publishDailyDrop
+      summary: Publica ou retorna o drop do dia
+      description: |
+        Acionado diariamente às **09:00 UTC (06:00 BRT)** pelo Vercel Cron (`vercel.json`),
+        com tempo máximo de execução configurado em `90s`.
+
+        **Fluxo de execução:**
+        1. Valida o header `Authorization: Bearer <CRON_SECRET>` com comparação em tempo constante (`crypto.timingSafeEqual`). Em `NODE_ENV=development` sem `CRON_SECRET` definido, permite chamadas sem autenticação para testes locais.
+        2. Verifica se o drop de hoje (`America/Sao_Paulo`) já existe no Upstash Redis. Se existir, retorna `200` de forma idempotente.
+        3. Sorteia uma categoria respeitando cooldown de 2 dias e verifica se há evento sazonal ativo (`christmas` ou `new-year`).
+        4. Solicita a curiosidade ao Google Gemini (`gemini-3.5-flash-lite`) em JSON estruturado, enviando os títulos dos últimos 30 dias para evitar repetição e validando com Zod (até 3 tentativas).
+        5. Persiste no Redis de forma atômica (`SET NX`) para evitar sobrescrita em execuções concorrentes.
+        6. Invalida o cache da aplicação via `revalidateTag("drops")` e envia heartbeat opcional para `CRON_HEARTBEAT_URL`.
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Drop do dia criado, salvo no Redis e cache revalidado com sucesso.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CronCreatedResponse"
+              examples:
+                created:
+                  summary: Drop publicado com sucesso
+                  value:
+                    status: created
+                    id: "19-12-2026"
+                    categoryId: science
+        "200":
+          description: Drop do dia já existia (resposta idempotente). Cache revalidado.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CronExistsResponse"
+              examples:
+                exists:
+                  summary: Drop já publicado anteriormente no mesmo dia
+                  value:
+                    status: exists
+                    id: "19-12-2026"
+                    categoryId: history
+        "401":
+          description: Requisição não autorizada (header ausente ou token diferente de `CRON_SECRET`).
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                unauthorized:
+                  summary: Credencial ausente ou inválida
+                  value:
+                    error: Não autorizado
+        "500":
+          description: Erro interno ao gerar a curiosidade no Gemini ou persistir no Upstash Redis.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                internalError:
+                  summary: Falha na geração ou persistência
+                  value:
+                    error: Falha ao gerar o drop do dia
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: secret
+      description: |
+        Token configurado na variável de ambiente `CRON_SECRET`, enviado automaticamente
+        pela Vercel no header `Authorization: Bearer <CRON_SECRET>` e validado com
+        `crypto.timingSafeEqual`.
+  headers:
+    NoStore:
+      description: Impede cache intermediário ou de navegador nas respostas do cron.
+      schema:
+        type: string
+        const: no-store
+  schemas:
+    CategoryId:
+      type: string
+      description: Identificador da categoria sorteada para o drop.
+      enum:
+        - science
+        - history
+        - nature
+        - pop
+        - tech
+    CronCreatedResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - id
+        - categoryId
+      properties:
+        status:
+          type: string
+          const: created
+          description: Indica que o drop foi gerado e persistido nesta execução.
+        id:
+          type: string
+          pattern: "^\\d{2}-\\d{2}-\\d{4}$"
+          description: Data do drop no formato `DD-MM-YYYY` (`America/Sao_Paulo`).
+          examples:
+            - "19-12-2026"
+        categoryId:
+          $ref: "#/components/schemas/CategoryId"
+    CronExistsResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - id
+        - categoryId
+      properties:
+        status:
+          type: string
+          const: exists
+          description: Indica que o drop de hoje já havia sido publicado anteriormente.
+        id:
+          type: string
+          pattern: "^\\d{2}-\\d{2}-\\d{4}$"
+          description: Data do drop no formato `DD-MM-YYYY` (`America/Sao_Paulo`).
+          examples:
+            - "19-12-2026"
+        categoryId:
+          $ref: "#/components/schemas/CategoryId"
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Mensagem descritiva do erro em português.

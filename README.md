@@ -1,82 +1,104 @@
-# Drop.QI
+<p align="center">
+  <img src="./docs/images/banner.jpg" alt="Drop.QI — 1% mais inteligente todo dia" width="100%" />
+</p>
 
-**1% mais inteligente todo dia.** Uma curiosidade por dia, gerada por IA, num visual neobrutalista.
+<h1 align="center">Drop.QI</h1>
 
-Next.js 15 (App Router) · Tailwind CSS v4 · Google Gemini · Upstash Redis · Vercel Cron
+<p align="center">
+  <strong>1% mais inteligente todo dia.</strong><br />
+  Uma curiosidade por dia, gerada por IA, entregue em um visual neobrutalista com mascotes reativos, calendário de sequência e temas sazonais.
+</p>
+
+<p align="center">
+  <a href="https://drop-qi.vercel.app"><strong>Acessar em produção →</strong></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 15" />
+  <img src="https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
+  <img src="https://img.shields.io/badge/Google_Gemini-3.5_Flash_Lite-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Google Gemini" />
+  <img src="https://img.shields.io/badge/Upstash_Redis-REST-00E9A3?style=for-the-badge&logo=upstash&logoColor=000000" alt="Upstash Redis" />
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-ffde59?style=for-the-badge" alt="Licença MIT" /></a>
+</p>
+
+---
+
+## Sobre o projeto
+
+O **Drop.QI** é uma aplicação web de micro-learning construída com **Next.js 15 (App Router)**, **Tailwind CSS v4**, **Google Gemini** e **Upstash Redis**. Todo dia às **06:00 BRT**, um cron automatizado gera uma nova curiosidade validada por schema, persiste no Redis e revalida o cache estático da página — sem exigir login ou banco de usuários.
+
+- **5 categorias rotativas** (Ciência & Espaço, História Bizarra, Natureza & Biologia, Cultura Pop e Tech & Invenções), cada uma com paleta, ícone e dupla de mascotes reativos.
+- **Eventos sazonais** (Especial de Natal e Especial de Ano Novo) com prompt temático, mascotes exclusivos, neve/fogos e calendário festivo.
+- **Experiência local-first** no navegador (`localStorage`): **Cofre** de favoritos, **sequência (streak)** de visitas e **Calendário** mensal interativo.
+
+---
+
+## Screenshots
+
+| Desktop (Home) | Mobile (Home) |
+| :---: | :---: |
+| <img src="./docs/images/screenshots/home-desktop.jpg" alt="Drop.QI no desktop" width="100%" /> | <img src="./docs/images/screenshots/home-mobile.jpg" alt="Drop.QI no mobile" width="240" /> |
+
+| Calendário interativo | Especial de Natal | Especial de Ano Novo |
+| :---: | :---: | :---: |
+| <img src="./docs/images/screenshots/calendar-desktop.jpg" alt="Calendário mensal do Drop.QI" width="100%" /> | <img src="./docs/images/screenshots/seasonal-christmas.jpg" alt="Tema sazonal de Natal" width="100%" /> | <img src="./docs/images/screenshots/seasonal-new-year.jpg" alt="Tema sazonal de Ano Novo" width="100%" /> |
+
+---
+
+## Arquitetura
+
+<p align="center">
+  <img src="./docs/images/architecture-daily-flow.jpg" alt="Fluxo diário de publicação e entrega do Drop.QI" width="100%" />
+</p>
+
+Veja o fluxo do **Motor de Eventos Sazonais**, a tabela de **decisões técnicas**, SEO/Open Graph e a estrutura de pastas em [**docs/architecture.md**](./docs/architecture.md).
+
+---
 
 ## Rodando localmente
 
+Sem variáveis de ambiente, o app funciona em **modo local** com fixtures em memória (sem precisar de chaves externas):
+
 ```bash
+git clone https://github.com/bernardooldz/drop.qi.git
+cd drop.qi
 npm install
-npm run dev        # http://localhost:3000
-npm test           # testes unitários (Vitest)
-npm run typecheck
+npm run dev        # app em http://localhost:3000
+npm run storybook  # design system em http://localhost:6006
 ```
 
-Sem nenhuma variável de ambiente, o app roda em **modo local**: os drops vêm de fatos de exemplo guardados em memória e o "Gemini" devolve fatos prontos. Para simular o cron do dia:
+Para configurar Upstash Redis, Gemini, variáveis de ambiente ([`.env.example`](./.env.example)), simular o `/api/cron` ou validar o OpenAPI, consulte [**docs/setup.md**](./docs/setup.md).
 
-```bash
-curl http://localhost:3000/api/cron
-```
+---
 
-A primeira chamada cria o drop de hoje (`201`); as seguintes respondem `200` com o drop já existente.
+## Documentação
 
-## Variáveis de ambiente
+| Documento | Conteúdo |
+| --- | --- |
+| [`docs/architecture.md`](./docs/architecture.md) | Diagramas de fluxo diário e eventos sazonais, decisões técnicas, SEO e estrutura do projeto |
+| [`docs/setup.md`](./docs/setup.md) | Variáveis de ambiente, criação de contas, modo fixtures, Storybook e preview do OpenAPI |
+| [`docs/openapi.yaml`](./docs/openapi.yaml) | Contrato formal OpenAPI 3.1 do endpoint `GET /api/cron` |
+| [`SECURITY.md`](./SECURITY.md) | Política de segurança e canal privado para reporte de vulnerabilidades |
+| [`CONTRIBUTING.md`](./CONTRIBUTING.md) | Fluxo de branches, padrão de commits e checklist antes do PR |
+| [`LICENSE`](./LICENSE) | Licença MIT |
 
-Em desenvolvimento, copie `.env.example` para `.env.local` e preencha as variáveis desejadas. Na Vercel, configure em **Settings → Environment Variables**.
+---
 
-| Variável | Obrigatória em produção | Para que serve |
-|---|---|---|
-| `UPSTASH_REDIS_REST_URL` | sim | Endereço REST do banco Upstash |
-| `UPSTASH_REDIS_REST_TOKEN` | sim | Token REST do banco Upstash |
-| `GEMINI_API_KEY` | sim | Chave da API do Gemini (Google AI Studio) |
-| `CRON_SECRET` | sim | Segredo que a Vercel envia no header `Authorization` do cron |
-| `GEMINI_MODEL` | não | Troca o modelo (padrão: `gemini-3.5-flash-lite`) |
-| `REDIS_KEY_PREFIX` | não | Prefixo opcional nas chaves do Redis (ex.: `dev` gera `dev:daily_drop_YYYY-MM-DD`) para isolar dev/preview de produção no mesmo banco |
-| `SITE_URL` | não | Domínio próprio (ex.: `https://dropqi.com.br`) para canonical, sitemap e Open Graph. Sem ela, usa o domínio de produção da Vercel |
-| `CRON_HEARTBEAT_URL` | não | URL de ping do [Healthchecks.io](https://healthchecks.io) (ou compatível) para monitorar o `/api/cron` diário e avisar falhas ou ausências de execução |
+## Autor
 
-Em produção, faltar qualquer uma das obrigatórias faz o app falhar com erro claro em vez de mostrar dado falso.
-
-`DROPQI_USE_FIXTURES=1` libera os dados de exemplo num `next build` sem chaves (build local ou CI). **Nunca configure essa variável na Vercel.**
-
-### Criando as contas
-
-1. **Upstash Redis:** crie um banco em [console.upstash.com](https://console.upstash.com) (o plano gratuito basta). Na aba *REST API* do banco, copie `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`.
-2. **Gemini:** gere uma chave em [aistudio.google.com/apikey](https://aistudio.google.com/apikey) e use como `GEMINI_API_KEY`.
-3. **CRON_SECRET:** qualquer texto aleatório longo, por exemplo a saída de `openssl rand -hex 32`.
-
-## Como funciona
-
-- **Cron diário** (`vercel.json`): todo dia às 09:00 UTC (06:00 em Brasília) a Vercel chama `/api/cron`, que:
-  1. sorteia uma categoria que não saiu nos últimos 2 dias;
-  2. pede a curiosidade ao Gemini (JSON estruturado, com os títulos dos últimos 30 dias para evitar repetição);
-  3. valida a resposta (título até 80 e conteúdo até 300 caracteres, com até 3 tentativas);
-  4. salva no Redis em `daily_drop_YYYY-MM-DD` sem sobrescrever;
-  5. invalida o cache da página para o drop novo aparecer na hora.
-- **Página inicial:** é estática. Lê o Redis só quando o cache é invalidado pelo cron (ou a cada 24h, como rede de segurança). Antes das 6h mostra o drop de ontem.
-- **Datas:** tudo segue o fuso `America/Sao_Paulo`, no servidor e no navegador.
-- **No navegador** (`localStorage`, sem conta de usuário):
-  - **Cofre** de favoritos;
-  - **visitas**, que alimentam a sequência 🔥 e o calendário: dia visto, perdido, ou anterior à primeira visita.
-
-## SEO e compartilhamento
-
-- `robots.txt`, `sitemap.xml` e `manifest.webmanifest` são gerados por `app/robots.ts`, `app/sitemap.ts` e `app/manifest.ts`.
-- A **imagem de compartilhamento** (`app/opengraph-image.tsx`) mostra o drop atual num card neobrutalista e é revalidada junto com a página.
-- A página inicial usa a curiosidade do dia como descrição e publica dados estruturados (`WebSite` + `Article`).
-- O Cofre fica fora da indexação (`noindex`): o conteúdo dele só existe no navegador de cada pessoa.
-- A fonte Space Grotesk da imagem está em `assets/fonts/` (licença OFL, em `assets/fonts/OFL.txt`).
-
-## Estrutura
-
-```
-app/                 páginas, layout e /api/cron
-components/          UI (card, mascotes, calendário, cabeçalho, Cofre)
-lib/dates.ts         datas no fuso de Brasília
-lib/drops/           schema, sorteio de categoria, gerador Gemini, store Redis, consultas com cache, publicação
-lib/vault.ts         Cofre (localStorage)
-lib/visits.ts        registro de visitas (localStorage)
-lib/streak.ts        cálculo da sequência
-planejamento/        documentos de produto e design
-```
+<table>
+  <tr>
+    <td>
+      <a href="https://github.com/bernardooldz">
+        <img src="https://avatars.githubusercontent.com/u/180605125?v=4" width="68" alt="Bernardo Diniz" />
+      </a>
+    </td>
+    <td>
+      <strong>Bernardo Diniz</strong><br />
+      Software Developer · Next.js / TypeScript / Laravel / PHP<br />
+      <a href="https://www.linkedin.com/in/bernardo-diniz-/">LinkedIn</a> · <a href="https://github.com/bernardooldz">GitHub</a>
+    </td>
+  </tr>
+</table>
