@@ -23,7 +23,7 @@ A primeira chamada cria o drop de hoje (`201`); as seguintes respondem `200` com
 
 ## Variáveis de ambiente
 
-Em desenvolvimento, crie um `.env.local` com estas variáveis. Na Vercel, configure em **Settings → Environment Variables**.
+Em desenvolvimento, copie `.env.example` para `.env.local` e preencha as variáveis desejadas. Na Vercel, configure em **Settings → Environment Variables**.
 
 | Variável | Obrigatória em produção | Para que serve |
 |---|---|---|
@@ -31,7 +31,7 @@ Em desenvolvimento, crie um `.env.local` com estas variáveis. Na Vercel, config
 | `UPSTASH_REDIS_REST_TOKEN` | sim | Token REST do banco Upstash |
 | `GEMINI_API_KEY` | sim | Chave da API do Gemini (Google AI Studio) |
 | `CRON_SECRET` | sim | Segredo que a Vercel envia no header `Authorization` do cron |
-| `GEMINI_MODEL` | não | Troca o modelo (padrão: `gemini-flash-latest`) |
+| `GEMINI_MODEL` | não | Troca o modelo (padrão: `gemini-3.5-flash-lite`) |
 | `REDIS_KEY_PREFIX` | não | Prefixo opcional nas chaves do Redis (ex.: `dev` gera `dev:daily_drop_YYYY-MM-DD`) para isolar dev/preview de produção no mesmo banco |
 | `SITE_URL` | não | Domínio próprio (ex.: `https://dropqi.com.br`) para canonical, sitemap e Open Graph. Sem ela, usa o domínio de produção da Vercel |
 | `CRON_HEARTBEAT_URL` | não | URL de ping do [Healthchecks.io](https://healthchecks.io) (ou compatível) para monitorar o `/api/cron` diário e avisar falhas ou ausências de execução |
@@ -48,13 +48,13 @@ Em produção, faltar qualquer uma das obrigatórias faz o app falhar com erro c
 
 ## Como funciona
 
-- **Cron diário** (`vercel.json`): todo dia às 11:00 UTC (08:00 em Brasília) a Vercel chama `/api/cron`, que:
+- **Cron diário** (`vercel.json`): todo dia às 09:00 UTC (06:00 em Brasília) a Vercel chama `/api/cron`, que:
   1. sorteia uma categoria que não saiu nos últimos 2 dias;
   2. pede a curiosidade ao Gemini (JSON estruturado, com os títulos dos últimos 30 dias para evitar repetição);
   3. valida a resposta (título até 80 e conteúdo até 300 caracteres, com até 3 tentativas);
   4. salva no Redis em `daily_drop_YYYY-MM-DD` sem sobrescrever;
   5. invalida o cache da página para o drop novo aparecer na hora.
-- **Página inicial:** é estática. Lê o Redis só quando o cache é invalidado pelo cron (ou a cada 24h, como rede de segurança). Antes das 8h mostra o drop de ontem.
+- **Página inicial:** é estática. Lê o Redis só quando o cache é invalidado pelo cron (ou a cada 24h, como rede de segurança). Antes das 6h mostra o drop de ontem.
 - **Datas:** tudo segue o fuso `America/Sao_Paulo`, no servidor e no navegador.
 - **No navegador** (`localStorage`, sem conta de usuário):
   - **Cofre** de favoritos;
