@@ -4,6 +4,7 @@ export const SITE_NAME = "Drop.QI";
 export const SITE_TAGLINE = "1% Mais Inteligente Todo Dia";
 export const SITE_DESCRIPTION =
   "Uma curiosidade nova por dia, gerada por IA: ciência, história bizarra, natureza, cultura pop e tecnologia em 30 segundos de leitura.";
+export const SITE_REPO_URL = "https://github.com/bernardooldz/drop.qi";
 export const THEME_COLOR = "#F4F0E6";
 
 export const OPEN_GRAPH_BASE = {

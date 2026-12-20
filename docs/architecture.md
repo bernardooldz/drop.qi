@@ -49,7 +49,7 @@ Este documento detalha como o **Drop.QI** gera, persiste e entrega a curiosidade
 
 - `robots.txt`, `sitemap.xml` e `manifest.webmanifest` são gerados dinamicamente por `app/robots.ts`, `app/sitemap.ts` e `app/manifest.ts`.
 - A imagem Open Graph (`app/opengraph-image.tsx`) renderiza o drop atual em um card neobrutalista e é revalidada junto com a página.
-- A home publica dados estruturados (`WebSite` + `Article`); o Cofre usa `noindex` por conter apenas dados locais do navegador.
+- A home publica dados estruturados (`WebSite` + `Article`); `/landingpage` é 100% estática (zero leitura no Redis) e indexada no `sitemap.xml`; o Cofre usa `noindex` por conter apenas dados locais do navegador.
 - A fonte Space Grotesk usada na geração da imagem OG está em `assets/fonts/` (licença OFL em [`assets/fonts/OFL.txt`](../assets/fonts/OFL.txt)).
 
 ---
