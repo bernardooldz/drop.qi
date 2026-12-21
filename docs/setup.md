@@ -69,6 +69,7 @@ Inclui stories de:
 - **`CalendarGrid`:** todos os estados de dia (`current`, `seen`, `missed`, `archive`, `future`, `empty`) + tiles festivos de Natal e Ano Novo.
 - **`MascotSlot`:** ciclo de poses (`idle`, `idea`, `action`), celebração, mascotes de categoria, sazonais e placeholder.
 - **Botões:** `SaveButton`, `ShareButton` e classes utilitárias `.btn-brutal` / `.btn-brutal-sm`.
+- **`SiteFooter`:** rodapé global com efeito glass e links de navegação.
 
 <p align="center">
   <img src="./images/screenshots/storybook-preview.jpg" alt="Storybook local documentando o design system do Drop.QI" width="100%" />
