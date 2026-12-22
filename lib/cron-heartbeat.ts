@@ -35,14 +35,31 @@ export async function pingCronHeartbeat(
   }
 }
 
+const MAX_CAUSE_DEPTH = 3;
+
 function formatErrorSummary(error: unknown): string {
+  const parts: string[] = [];
+  const seen = new Set<unknown>();
+  let current: unknown = error;
+
+  for (let depth = 0; depth < MAX_CAUSE_DEPTH && current !== undefined && current !== null && !seen.has(current); depth++) {
+    seen.add(current);
+    const text = extractErrorText(current);
+    if (text) parts.push(text);
+    current = current instanceof Error ? current.cause : undefined;
+  }
+
+  return sanitizeSummary(parts.join(": ")) || "Erro desconhecido ao publicar o drop do dia";
+}
+
+function extractErrorText(error: unknown): string {
   if (error instanceof Error) {
-    return sanitizeSummary(error.message) || error.name;
+    return error.message.trim() || error.name;
   }
-  if (typeof error === "string" && error.trim()) {
-    return sanitizeSummary(error);
+  if (typeof error === "string") {
+    return error.trim();
   }
-  return "Erro desconhecido ao publicar o drop do dia";
+  return "";
 }
 
 // Evita vazar URLs internas (ex.: Upstash) ou tokens em mensagens de erro enviadas a serviço externo.
@@ -50,6 +67,7 @@ function sanitizeSummary(text: string): string {
   return text
     .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, "Bearer [redacted]")
     .replace(/https?:\/\/[^\s"'<>]+/gi, "[url]")
+    .replace(/\s+/g, " ")
     .trim()
     .slice(0, MAX_SUMMARY_LENGTH);
 }
