@@ -58,6 +58,39 @@ describe("pingCronHeartbeat", () => {
     expect(init.body).toBe("Gemini timeout");
   });
 
+  it("inclui error.cause no resumo enviado para /fail", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("OK", { status: 200 }));
+    const rootCause = new Error("503 Service Unavailable");
+    const wrapped = new Error("Gemini falhou após 3 tentativas", { cause: rootCause });
+
+    await pingCronHeartbeat({ ok: false, error: wrapped }, "https://hc-ping.com/abc-123", fetchMock);
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.body).toBe("Gemini falhou após 3 tentativas: 503 Service Unavailable");
+  });
+
+  it("remove URLs e tokens Bearer da mensagem e da causa antes de enviar ao heartbeat", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("OK", { status: 200 }));
+    const rootCause = new Error("Falha em https://segredo.upstash.io/get?token=abc com Bearer tok_12345");
+    const wrapped = new Error("Gemini falhou após 3 tentativas", { cause: rootCause });
+
+    await pingCronHeartbeat({ ok: false, error: wrapped }, "https://hc-ping.com/abc-123", fetchMock);
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.body).toBe("Gemini falhou após 3 tentativas: Falha em [url] com Bearer [redacted]");
+  });
+
+  it("lida com ciclo em error.cause sem entrar em loop infinito", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("OK", { status: 200 }));
+    const cyclic = new Error("erro cíclico");
+    cyclic.cause = cyclic;
+
+    await pingCronHeartbeat({ ok: false, error: cyclic }, "https://hc-ping.com/abc-123", fetchMock);
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.body).toBe("erro cíclico");
+  });
+
   it("nunca propaga erro se o serviço de heartbeat falhar ou retornar status 5xx", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const failingFetch = vi.fn().mockRejectedValue(new Error("network down"));

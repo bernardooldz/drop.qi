@@ -15,9 +15,12 @@ interface GenerateInput {
 }
 
 const MAX_ATTEMPTS = 3;
-// 25s por tentativa × 3 = até 75s, deixando folga nos 90s do /api/cron para Redis + heartbeat.
+// 25s por tentativa × 3 + 7s de backoff (2s + 5s) = até 82s, deixando folga nos 90s do /api/cron.
 export const ATTEMPT_TIMEOUT_MS = 25_000;
+export const RETRY_DELAYS_MS = [2_000, 5_000] as const;
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 // Recortes variados evitam que o modelo sempre caia no fato mais clichê da categoria.
 const EDITORIAL_ANGLES = [
@@ -69,37 +72,56 @@ Regras:
 ${avoid}`;
 }
 
-export async function generateDrop(input: GenerateInput): Promise<GeneratedDrop> {
+interface GenerateOptions {
+  sleep?: (ms: number) => Promise<void>;
+  requestText?: (prompt: string) => Promise<string | undefined>;
+}
+
+export async function generateDrop(input: GenerateInput, options: GenerateOptions = {}): Promise<GeneratedDrop> {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  if (!apiKey && !options.requestText) {
     if (!fixturesAllowed()) throw new Error("GEMINI_API_KEY ausente em produção.");
     return fixtureDrop(input);
   }
 
-  const ai = new GoogleGenAI({ apiKey });
+  const sleep = options.sleep ?? defaultSleep;
+  const requestText = options.requestText ?? createGeminiRequester(apiKey!);
   let lastError: unknown;
 
-  // Retenta em caso de timeout ou resposta fora dos limites (ex.: conteúdo longo demais).
+  // Retenta com backoff em caso de timeout, erro transitório da API ou resposta fora dos limites.
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
-      const response = await ai.models.generateContent({
-        model: process.env.GEMINI_MODEL || DEFAULT_MODEL,
-        contents: buildPrompt(input),
-        config: {
-          abortSignal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
-          responseMimeType: "application/json",
-          responseJsonSchema: RESPONSE_SCHEMA,
-          temperature: 1,
-        },
-      });
-      return generatedDropSchema.parse(JSON.parse(response.text ?? ""));
+      const text = await requestText(buildPrompt(input));
+      return generatedDropSchema.parse(JSON.parse(text ?? ""));
     } catch (error) {
       lastError = error;
       console.warn(`[gemini] tentativa ${attempt}/${MAX_ATTEMPTS} falhou`, error);
+      const delayMs = RETRY_DELAYS_MS[attempt - 1];
+      if (attempt < MAX_ATTEMPTS && delayMs) {
+        await sleep(delayMs);
+      }
     }
   }
 
   throw new Error(`Gemini falhou após ${MAX_ATTEMPTS} tentativas`, { cause: lastError });
+}
+
+function createGeminiRequester(apiKey: string) {
+  const ai = new GoogleGenAI({ apiKey });
+  const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
+  return async (prompt: string) => {
+    const response = await ai.models.generateContent({
+      model,
+      contents: prompt,
+      config: {
+        abortSignal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
+        responseMimeType: "application/json",
+        responseJsonSchema: RESPONSE_SCHEMA,
+        temperature: 1,
+      },
+    });
+    return response.text;
+  };
 }
 
 function fixtureDrop({ category, event, recentTitles }: GenerateInput): GeneratedDrop {
