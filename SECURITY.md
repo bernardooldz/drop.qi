@@ -10,10 +10,9 @@ Apenas a branch principal (`main`) em produção recebe correções de seguranç
 
 **Por favor, não abra issues públicas para relatar vulnerabilidades de segurança.**
 
-Use um dos canais privados abaixo:
+Use o canal privado do repositório:
 
-1. **GitHub Security Advisories (preferencial):** acesse a aba **Security → Advisories → Report a vulnerability** neste repositório para enviar um relato privado.
-2. **E-mail:** envie os detalhes para `bernardoldiniz04@gmail.com` com o assunto `[Security] Drop.QI — <resumo curto>`.
+- **GitHub Security Advisories:** acesse a aba **Security → Advisories → Report a vulnerability** neste repositório para enviar um relato privado.
 
 ### O que incluir no relato
 
